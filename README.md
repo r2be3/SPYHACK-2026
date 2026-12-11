@@ -5,7 +5,14 @@
 ## Problem
 _[Who in intelligence/security has this pain, and why it matters.]_
 
-## Setup (one command)
+## Setup — no install (browser only, any computer)
+1. On the repo page on GitHub, click the green **Code** button → **Codespaces** tab → **Create codespace on main**.
+2. Wait 2–3 minutes. Dependencies install and the app starts by itself.
+3. The app opens in a preview tab (or open the **Ports** tab → port 8501 → globe icon).
+
+Stop the codespace when done (GitHub → Codespaces → ⋯ → Stop) to save free hours.
+
+## Setup — local (one command)
 Python 3.11+ needed.
 
 ```bash

@@ -1,0 +1,15 @@
+// .devcontainer/devcontainer.json — lets the repo run in the browser via GitHub Codespaces
+{
+  "name": "SpyHack 2026 — Team Chaos",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "postCreateCommand": "pip install --user -r requirements.txt",
+  "postAttachCommand": "streamlit run app.py --server.enableCORS false --server.enableXsrfProtection false",
+  "forwardPorts": [8501],
+  "portsAttributes": {
+    "8501": { "label": "Demo app", "onAutoForward": "openPreview" }
+  },
+  "customizations": {
+    "codespaces": { "openFiles": ["README.md", "app.py"] },
+    "vscode": { "extensions": ["ms-python.python"] }
+  }
+}
