@@ -1,0 +1,20 @@
+SYNTHETIC SAMPLE — NOT REAL INTELLIGENCE. All indicators below are made up for testing.
+IPs use documentation ranges (RFC 5737 / RFC 3849), domains use the reserved .example TLD.
+
+TLP:CLEAR  Report ID: TC-DEMO-001
+
+BLUF: A fictional actor "GREY HERON" sent spearphishing emails (T1566.001) from
+recruitment@hr-portal[.]example with a macro document invoice_2026.xlsm. The macro ran
+PowerShell (T1059.001) to download a loader from hxxps://cdn-update[.]example/payload/stage2.bin
+and beaconed to 203.0.113[.]45 and 198.51.100.23 over port 443. A backup C2 at
+2001:db8::dead:beef was observed. The actor exploited placeholder vulnerability CVE-2099-12345.
+
+Hashes (loader):
+  MD5    2eb118bd5e708d243c195de83811a781
+  SHA1   879cf4fd51df1afa51801dd042075ff9adcb18ea
+  SHA256 f5dd16fb0257d341ee2c810f3f95baf30ae6dce9425d0e6a3b26a7035a45a2c1
+Hashes (beacon):
+  SHA256 6f0c56d23b92cd651cf9d62ccf2584808e3950b4466741aad3800c6770111d28
+
+Exfil staging host: files.grey-heron(.)example, contact admin[at]grey-heron[.]example
+Version string 10.2.3.4567 and timestamp 10:22:33 are NOT indicators.
