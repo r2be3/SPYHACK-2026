@@ -1,0 +1,6 @@
+timestamp,source,actor,target,event,confidence
+2026-12-01T08:15:00Z,SYNTHETIC-feed-A,Actor-ALPHA,Org-ONE,phishing email observed,likely
+2026-12-01T09:40:00Z,SYNTHETIC-feed-B,Actor-ALPHA,Org-TWO,suspicious login,realistic possibility
+2026-12-02T14:05:00Z,SYNTHETIC-feed-A,Actor-BRAVO,Org-ONE,data exfiltration attempt,highly likely
+2026-12-03T11:30:00Z,SYNTHETIC-feed-C,Actor-BRAVO,Org-THREE,malware beacon,likely
+2026-12-04T16:20:00Z,SYNTHETIC-feed-B,Actor-ALPHA,Org-THREE,credential reuse,unlikely

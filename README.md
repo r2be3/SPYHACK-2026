@@ -1,2 +1,52 @@
-# SPYHACK-2026
-Team Chaos project for SpyHack 2026.
+# SpyHack 2026 — Team Chaos
+
+**Summary:** _[One line: what our tool does and who it is for. Fill in on the day.]_
+
+## Problem
+_[Who in intelligence/security has this pain, and why it matters.]_
+
+## Setup (one command)
+Python 3.11+ needed.
+
+```bash
+pip install -r requirements.txt && streamlit run app.py
+```
+
+Optional: copy `.env.example` to `.env` and add your API key. Never commit `.env`.
+
+Quick self-test (no browser needed):
+
+```bash
+python scripts/smoke_test.py
+# expected: OK: app rendered. Title: 🕵️ Team Chaos — SpyHack 2026
+```
+
+## Demo steps
+1. _[Step the judge sees first]_
+2. _[Step 2]_
+3. _[Step 3: the payoff]_
+
+## Data sources
+- `data/sample_events_SYNTHETIC.csv` — synthetic placeholder data, not real.
+- _[Organiser-provided data, with Admiralty grading where useful]_
+
+## AI-use disclosure
+_[Which AI tools we used (e.g. Claude for code help / entity extraction) and for what.]_
+
+## Limitations
+- _[Accuracy limits, data gaps, what would change our assessment]_
+- _[Misuse risks and mitigations: access control, audit logging, human-in-the-loop]_
+
+## Project layout
+```
+app.py              Streamlit app (entry point)
+src/spyhack/        Shared code (config, data loading)
+data/               Offline fallback data (CSV/JSON)
+scripts/            Smoke test and helpers
+```
+
+## Team — Team Chaos
+_[Names + roles]_
+
+## Licence
+MIT
