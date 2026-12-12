@@ -48,11 +48,12 @@ python -m pytest -q
 2. Load `05_genuine_it_notice_SYNTHETIC.eml` → it mentions passwords but is DELIVERED (*unlikely*): the tool is not a keyword filter. Download the BLUF intelligence brief and the STIX 2.1 IOC bundle.
 3. **Mailbox triage** tab → all six emails ranked at once: the user is never asked to judge any of the suspicious ones. The BEC payment-change email passes SPF/DKIM/DMARC yet still goes to an analyst because of content and Reply-To signals.
 
-## Demo steps (page: **Intel Cycle Desk**, side challenges *Intelligence Evolved* + *No Time to Lie*)
+## Demo steps (Intel Cycle Desk, side challenges *Intelligence Evolved* + *No Time to Lie*)
+Run it with `cd side_challenges && python -m streamlit run app.py`. Full walkthrough of all 8 chapters: [side_challenges/README.md](side_challenges/README.md).
 1. **Direction**: the requirement "Who caused the crane outage, and will it repeat in 72 hours?" becomes five PIRs (Claude, or a cached set offline). Each PIR is tied to the claims that answer it, so open gaps show in red.
 2. **Collection + Processing**: eight synthetic sources get Admiralty grades automatically. Three social media posts repeating a rumour are detected as near-identical copies, counted as one voice, and graded E5/F5 because the A-graded controller log contradicts them (bridge to *No Time to Lie*). An encoded note is decoded by the cipher solver; IOCs, pivots and a timeline are extracted.
 3. **Analysis to Feedback**: the ACH matrix, weighted by source grade, puts H1 (cyber intrusion via vendor access) at *likely* (63%). Click **Ingest late report S9**: the vendor confirms the login came from the phishing IP, the PIR2 gap closes, and H1 moves to *highly likely* (89%) with a change log. Analyst overrides need a reason and go into the audit log. The BLUF report is generated from the engine; the AI only polishes wording.
-4. **Real or fake?** (No Time to Lie): pick S3, the Telegram rumour. Verdict: LIKELY FALSE OR MISLEADING, with every signal shown (F5 grade, contradicted by the A1 log and B2 police statement, copy-paste amplification, new accounts, urgency and cover-up language) and a public correction built only from better-graded sources. Paste any new post to check it live; it also joins the case and the assessment re-runs.
+4. **III · Rumour check** (No Time to Lie): pick S3, the Telegram rumour. Verdict: LIKELY FALSE OR MISLEADING, with every signal shown (F5 grade, contradicted by the A1 log and B2 police statement, copy-paste amplification, new accounts, urgency and cover-up language) and a public correction built only from better-graded sources. Paste any new post to check it live; it also joins the case and the assessment re-runs.
 
 AI: set `GEMINI_API_KEY` in `.env` (Gemini is used first; `ANTHROPIC_API_KEY` also works). With no key the page runs fully offline on rules and cached results.
 
@@ -60,11 +61,13 @@ AI: set `GEMINI_API_KEY` in `.env` (Gemini is used first; `ANTHROPIC_API_KEY` al
 - `data/sample_events_SYNTHETIC.csv` — synthetic placeholder data, not real.
 - `data/phish_samples/*.eml` — six synthetic emails (fictional organisation `northbridge-uni.example`, RFC 5737 IPs, placeholder bank details). Not real messages.
 - `data/intel_scenario/gantry_SYNTHETIC.json` — synthetic Operation GANTRY case (fictional Port of Northmere, KraneTech, BLACK TIDE; RFC 5737 IPs). Includes cached PIRs so the demo works offline.
+- `data/intel_scenario/lantern_SYNTHETIC.json` — synthetic Operation LANTERN case (fictional city of Kestrelford, fake evacuation alert and deepfake; RFC 5737 IPs).
 - `data/sample_threat_report_SYNTHETIC.txt` — synthetic threat report; IPs/domains are reserved documentation ranges (RFC 5737, RFC 3849, `.example`), CVE-2099-12345 is a placeholder.
 - _[Organiser-provided data, with Admiralty grading where useful]_
 
 ## AI-use disclosure
-_[Which AI tools we used (e.g. Claude for code help / entity extraction) and for what.]_
+- **In the products**: Google Gemini (optional, via `GEMINI_API_KEY`) drafts PIRs, analyses pasted sources and polishes report wording in the Intel Cycle Desk. It never sets probabilities, grades or verdicts. Everything runs offline without it.
+- **Building them**: we used Claude (Anthropic) as a coding assistant for code, tests and design; the team reviewed and ran everything.
 
 ## Limitations
 - Phishing triage is heuristic (about 20 weighted signals combined by noisy-OR); weights are expert judgement, not trained on a labelled corpus. Next step: calibrate on a public phishing dataset.
