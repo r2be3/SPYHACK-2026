@@ -186,11 +186,111 @@ def credibility_flags(sources: list[dict], grades: dict[str, Grade]) -> list[dic
     if new_acc:
         flags.append({"type": "Newly created accounts", "sources": ", ".join(new_acc),
                       "detail": "Recently created accounts with little history (see origin notes)."})
-    emotive = [s["id"] for s in sources if re.search(r"share before|covering it up|breaking", s["text"], re.I)]
+    emotive = [s["id"] for s in sources if manipulation_markers(s["text"])]
     if emotive:
         flags.append({"type": "Emotive / urgency language", "sources": ", ".join(emotive),
                       "detail": "Classic disinformation markers: urgency, cover-up claims, requests to share."})
     return flags
+
+
+# ---------------------------------------------------------------- "No Time to Lie": is it real?
+_MARKERS = [
+    ("Urgency", r"\b(breaking|urgent|right now|before (this|it) gets deleted|act now)\b"),
+    ("Share request", r"\b(share|retweet|repost|spread the word)\b"),
+    ("Cover-up / conspiracy framing", r"\b(cover(ing|ed)?[- ](it )?up|they don'?t want you|mainstream media won'?t|hiding the truth)\b"),
+    ("Vague insider authority", r"\b(insiders?|sources say|a friend who works|someone at)\b"),
+    ("Shouting (CAPS words)", r"\b[A-Z]{5,}\b"),
+    ("Excessive punctuation", r"[!?]{2,}"),
+]
+
+
+def manipulation_markers(text: str) -> list[dict]:
+    """Rhetorical red flags common in disinformation. They raise suspicion; they prove nothing."""
+    out = []
+    for name, pat in _MARKERS:
+        if name.startswith("Shouting"):
+            caps = re.findall(pat, text)
+            if len(caps) >= 2:
+                out.append({"technique": name, "quote": " ".join(caps[:3])})
+            continue
+        m = re.search(pat, text, re.I)
+        if m:
+            out.append({"technique": name, "quote": m.group(0)})
+    return out
+
+
+def verify_source(sid: str, sources: list[dict], grades: dict[str, Grade]) -> dict:
+    """Decide how far one source can be believed, with every reason shown.
+
+    Each signal adds to (or subtracts from) a log-odds score that the content is false or
+    misleading; the result is expressed on the PHIA yardstick.
+    """
+    by_id = {s["id"]: s for s in sources}
+    s, g = by_id[sid], grades[sid]
+    signals = []
+
+    def add(name, level, detail, w):
+        signals.append({"signal": name, "level": level, "detail": detail, "weight": w})
+
+    r_w = {"A": -1.5, "B": -1.0, "C": -0.3, "D": 0.4, "E": 0.8, "F": 0.6}[g.reliability]
+    add("Source reliability", "red" if r_w > 0 else "green" if r_w < -0.5 else "amber",
+        f"{g.reliability}: {RELIABILITY[g.reliability]} ({s.get('origin', 'unknown')})", r_w)
+    if g.corroborated_by:
+        add("Independent corroboration", "green", f"Agrees with {', '.join(g.corroborated_by)}",
+            -0.8 * len(g.corroborated_by))
+    else:
+        add("Independent corroboration", "amber", "No independent source confirms it", 0.3)
+    stronger = [o for o in g.contradicted_by if _R_RANK[grades[o].reliability] < _R_RANK[g.reliability]]
+    if stronger:
+        details = []
+        for k, v in (s.get("claims") or {}).items():
+            for o in stronger:
+                ov = (by_id[o].get("claims") or {}).get(k)
+                if ov is not None and _norm(ov) != _norm(v):
+                    details.append(f"{k}: says '{v}', {o} ({grades[o].code}) says '{ov}'")
+        add("Contradicted by stronger sources", "red", "; ".join(details), 1.2 * len(stronger))
+    if g.echoes:
+        add("Copy-paste amplification", "red",
+            f"Near-identical text also posted by {', '.join(g.echoes)}: one voice made to look like many", 1.0)
+    if s.get("origin") == "social_media_new_account":
+        add("New account", "red", s.get("origin_note", "Recently created account"), 0.7)
+    marks = manipulation_markers(s["text"])
+    if marks:
+        add("Manipulation language", "red" if len(marks) >= 3 else "amber",
+            "; ".join(f"{m['technique']} (\"{m['quote']}\")" for m in marks), 0.3 * len(marks))
+    for m in s.get("llm_markers", []) or []:
+        add("AI-spotted technique", "amber", f"{m['technique']}: \"{m['quote']}\"", 0.2)
+    if not (s.get("claims") or {}):
+        add("Checkable claims", "amber", "Nothing in it can be checked against other sources", 0.2)
+
+    logit = sum(x["weight"] for x in signals)
+    p_false = min(0.99, max(0.01, 1 / (1 + math.exp(-logit))))  # never claim certainty
+    if p_false >= 0.55:
+        verdict = "LIKELY FALSE OR MISLEADING"
+    elif p_false <= 0.25:
+        verdict = "LIKELY RELIABLE"
+    else:
+        verdict = "UNVERIFIED: TREAT WITH CAUTION"
+    return {"id": sid, "verdict": verdict, "p_false": p_false, "phia": phia_term(p_false),
+            "signals": signals, "grade": g.code}
+
+
+def public_correction(sid: str, sources: list[dict], grades: dict[str, Grade]) -> str:
+    """A short, factual counter-message built only from better-graded sources."""
+    by_id = {s["id"]: s for s in sources}
+    s, g = by_id[sid], grades[sid]
+    lines = []
+    for k, v in (s.get("claims") or {}).items():
+        better = [o for o in sources if o["id"] != sid and k in (o.get("claims") or {})
+                  and _norm(o["claims"][k]) != _norm(v)
+                  and _R_RANK[grades[o["id"]].reliability] < _R_RANK[g.reliability]]
+        if better:
+            best = min(better, key=lambda o: _R_RANK[grades[o["id"]].reliability])
+            lines.append(f"- Claim: {k.replace('_', ' ')} = '{v}'. Verified: '{best['claims'][k]}' "
+                         f"({best['title']}, graded {grades[best['id']].code}).")
+    if not lines:
+        return ""
+    return "**What we can confirm**\n" + "\n".join(lines)
 
 
 # ---------------------------------------------------------------- processing

@@ -1,9 +1,9 @@
 # src/spyhack/llm.py
-"""Thin Claude API layer for the Intel Cycle Desk.
+"""AI layer for the Intel Cycle Desk: Gemini first, Claude as an alternative.
 
-Every function returns None when there is no API key, OFFLINE_MODE=1, or the call
-fails, so the page can fall back to cached/offline results and the demo never
-depends on wifi. Keys come from .env and are never printed.
+Every function returns None when there is no key, OFFLINE_MODE=1, or the call fails,
+so the page falls back to cached/offline results and the demo never depends on wifi.
+Keys come from .env and are never printed.
 
 Self-test (needs a key):  python -m src.spyhack.llm
 """
@@ -18,35 +18,84 @@ _SYSTEM = (
     "Be precise and sceptical. Never invent facts that are not in the text you are given. "
     "Use UK intelligence tradecraft: Admiralty Code, PHIA Probability Yardstick, Analysis of Competing Hypotheses."
 )
+# Tried in order if the configured Gemini model name is not found (names change often).
+_GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest"]
+_working_model: str | None = None
+
+
+def provider() -> str | None:
+    if config.OFFLINE_MODE:
+        return None
+    if config.has_gemini_key():
+        return "Gemini"
+    if config._real(config.ANTHROPIC_API_KEY):
+        return "Claude"
+    return None
 
 
 def available() -> bool:
-    return config.has_api_key() and not config.OFFLINE_MODE
+    return provider() is not None
+
+
+def _strip_additional(schema):
+    """Gemini's schema support is narrower than Claude's: drop additionalProperties."""
+    if isinstance(schema, dict):
+        return {k: _strip_additional(v) for k, v in schema.items() if k != "additionalProperties"}
+    if isinstance(schema, list):
+        return [_strip_additional(v) for v in schema]
+    return schema
+
+
+def _ask_gemini(prompt: str, schema: dict) -> dict | None:
+    global _working_model
+    from google import genai
+    from google.genai import errors, types
+
+    client = genai.Client(api_key=config.GEMINI_API_KEY)
+    cfg = types.GenerateContentConfig(system_instruction=_SYSTEM, response_mime_type="application/json",
+                                      response_json_schema=_strip_additional(schema))
+    models = [_working_model] if _working_model else \
+        [config.GEMINI_MODEL] + [m for m in _GEMINI_FALLBACK_MODELS if m != config.GEMINI_MODEL]
+    for model in models:
+        try:
+            resp = client.models.generate_content(model=model, contents=prompt, config=cfg)
+        except errors.APIError as e:
+            if getattr(e, "code", None) == 404:      # model name not available: try the next one
+                print(f"[llm] Gemini model {model} not found, trying next")
+                continue
+            raise
+        _working_model = model
+        return json.loads(resp.text)
+    return None
+
+
+def _ask_claude(prompt: str, schema: dict, max_tokens: int) -> dict | None:
+    import anthropic
+
+    client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY, timeout=90.0)
+    resp = client.beta.messages.create(
+        model=config.ANTHROPIC_MODEL,
+        max_tokens=max_tokens,
+        system=_SYSTEM,
+        messages=[{"role": "user", "content": prompt}],
+        output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
+        # If a safety classifier declines, retry server-side on Anthropic's recommended model.
+        betas=["server-side-fallback-2026-07-01"],
+        fallbacks="default",
+    )
+    if resp.stop_reason in ("refusal", "max_tokens"):
+        return None
+    return json.loads(next(b.text for b in resp.content if b.type == "text"))
 
 
 def _ask_json(prompt: str, schema: dict, max_tokens: int = 8000) -> dict | None:
-    if not available():
+    p = provider()
+    if p is None:
         return None
     try:
-        import anthropic
-
-        client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY, timeout=90.0)
-        resp = client.beta.messages.create(
-            model=config.ANTHROPIC_MODEL,
-            max_tokens=max_tokens,
-            system=_SYSTEM,
-            messages=[{"role": "user", "content": prompt}],
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
-            # If a safety classifier declines, retry server-side on Anthropic's recommended model.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-        )
-        if resp.stop_reason in ("refusal", "max_tokens"):
-            return None
-        text = next(b.text for b in resp.content if b.type == "text")
-        return json.loads(text)
+        return _ask_gemini(prompt, schema) if p == "Gemini" else _ask_claude(prompt, schema, max_tokens)
     except Exception as e:  # noqa: BLE001 - any failure means "use the offline path"
-        print(f"[llm] Claude call failed, using offline fallback: {type(e).__name__}")
+        print(f"[llm] {p} call failed, using offline fallback: {type(e).__name__}: {str(e)[:200]}")
         return None
 
 
@@ -89,6 +138,7 @@ def analyse_source(text: str, origin_note: str, hypotheses: dict[str, str], clai
         "ach": {"type": "array", "items": _obj({"hypothesis": {"type": "string", "enum": list(hypotheses)},
                                                 "rating": {"type": "string", "enum": ["C", "I", "N"]},
                                                 "reason": _STR})},
+        "manipulation_techniques": {"type": "array", "items": _obj({"technique": _STR, "quote": _STR})},
     })
     prompt = (
         f"New source text:\n<<<\n{text}\n>>>\nWhere it came from: {origin_note or 'not stated'}\n\n"
@@ -97,7 +147,9 @@ def analyse_source(text: str, origin_note: str, hypotheses: dict[str, str], clai
         "5) Claims ONLY for these keys, values short and lowercase where possible, matching formats like '02:10', "
         "'no', 'vendor_maint', '203.0.113.45':\n" + json.dumps(claim_keys, indent=1) +
         "\n6) For each hypothesis rate the source C (consistent), I (inconsistent) or N (neutral) with a short reason:\n"
-        + json.dumps(hypotheses, indent=1)
+        + json.dumps(hypotheses, indent=1) +
+        "\n7) List any disinformation or manipulation techniques (e.g. false urgency, fake authority, "
+        "emotional appeal, cover-up framing) with the exact short quote; empty list if none."
     )
     out = _ask_json(prompt, schema)
     if out:
@@ -121,7 +173,7 @@ def polish_report(markdown: str) -> str | None:
 
 
 if __name__ == "__main__":
-    print("Claude available:", available(), "| model:", config.ANTHROPIC_MODEL)
+    print("AI provider:", provider() or "none (offline)")
     if available():
         r = decompose_requirement("Who disrupted the port cranes and will it happen again?",
                                   {"outage_start": "Time the cranes stopped", "arrests": "Any arrests"})

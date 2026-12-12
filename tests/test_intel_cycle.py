@@ -46,3 +46,25 @@ def test_page_ingest_late_report():
     assert not at.exception, at.exception
     assert len(at.session_state.sources) == 9
     assert at.session_state.changelog
+
+
+def test_verify_flags_rumour_and_trusts_log():
+    srcs = SC["sources"]
+    g = ic.grade_sources(srcs)
+    assert ic.verify_source("S3", srcs, g)["verdict"] == "LIKELY FALSE OR MISLEADING"
+    assert ic.verify_source("S1", srcs, g)["verdict"] == "LIKELY RELIABLE"
+    assert ic.verify_source("S7", srcs, g)["verdict"].startswith("UNVERIFIED")
+    assert "02:10" in ic.public_correction("S3", srcs, g)
+
+
+def test_manipulation_markers():
+    names = {m["technique"] for m in ic.manipulation_markers("BREAKING!! insiders say SHARE NOW, they are covering it up")}
+    assert {"Urgency", "Share request", "Cover-up / conspiracy framing", "Vague insider authority"} <= names
+
+
+def test_page_verify_tab_offline_paste():
+    at = AppTest.from_file(str(ROOT / "pages" / "4_Intel_Cycle_Desk.py"), default_timeout=60).run()
+    at.text_area(key="vtxt").input("URGENT!! insiders say Terminal 5 is next, SHARE before it is deleted").run()
+    next(b for b in at.button if b.label == "Verify").click().run()
+    assert not at.exception, at.exception
+    assert at.session_state.verify_pick == "S9"
