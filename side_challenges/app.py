@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import networkx as nx  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -19,8 +20,10 @@ import streamlit as st  # noqa: E402
 
 from src.spyhack import llm  # noqa: E402
 from src.spyhack.tools import intel_cycle as ic  # noqa: E402
+import style as ui  # noqa: E402
 
 st.set_page_config(page_title="Team Chaos · Intel Cycle Desk", page_icon="🛰️", layout="wide")
+ui.inject()
 
 SC = ic.load_scenario()
 HYP = SC["hypotheses"]
@@ -91,7 +94,7 @@ def ingest_pasted(txt: str, note: str) -> str:
 
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
-    st.header("Intel Cycle Desk")
+    st.markdown("### 🛰️ Control")
     st.write("AI:", f"🟢 {llm.provider()} online" if llm.available() else "⚪ offline (cached results)")
     st.caption("Every AI output is checked by the analyst and every override is logged.")
     if st.button("Reset scenario"):
@@ -100,21 +103,34 @@ with st.sidebar:
     st.caption("SYNTHETIC scenario. All names, IPs and accounts are invented.")
 
 # ---------------------------------------------------------------- header
-st.title("🛰️ Intel Cycle Desk")
-st.caption("One tool, two side challenges: **Intelligence Evolved** (every stage of the cycle) and "
-           "**No Time to Lie** (is it real?).")
-st.caption(f"**{SC['name']}**: {SC['summary']}")
-gaps_open = sum(r["status"] != "Answered" for r in ic.pir_status(pirs, S.sources))
-c1, c2, c3, c4 = st.columns(4)
-c1.metric("Leading hypothesis", A.leading, A.phia)
-c2.metric("Sources", len(S.sources))
-c3.metric("Open intelligence gaps", gaps_open)
-c4.metric("Credibility warnings", len(flags))
-st.info(f"**BLUF:** It is **{A.phia}** ({A.probabilities[A.leading]:.0%}) that the outage was caused by "
-        f"**{HYP[A.leading]}**.")
+ui.hero(f"AI · {llm.provider()}" if llm.available() else "AI · OFFLINE MODE")
+status_rows = ic.pir_status(pirs, S.sources)
+gaps_open = sum(r["status"] != "Answered" for r in status_rows)
+n_decoded = sum(len(p["decoded"]) for p in processed.values())
+ST = ic.stress_test(HYP, S.sources, grades)
+cost = ST["deception_cost"]
+cost_txt = f"{cost['k']} source{'s' if cost['k'] > 1 else ''}" if cost else f">{ST['max_k']} sources"
+ui.ribbon([
+    ("Direction", f"{len(S.pirs)} PIRs · {gaps_open} gaps"),
+    ("Collection", f"{len(S.sources)} sources · {len(flags)} flags"),
+    ("Processing", f"{n_decoded} decoded · {len(ic.links(S.sources, processed))} pivots"),
+    ("Analysis", f"{A.leading} · {A.probabilities[A.leading]:.0%}"),
+    ("Dissemination", "BLUF ready"),
+    ("Feedback", f"{len(S.changelog)} updates"),
+])
+lead_colour = {"almost certain": ui.GREEN, "highly likely": ui.GREEN, "likely": ui.AMBER}.get(A.phia, ui.CYAN)
+fakes = sum(ic.verify_source(s["id"], S.sources, grades)["verdict"].startswith("LIKELY FALSE") for s in S.sources)
+ui.kpis([
+    ("Leading hypothesis", A.leading, A.phia.upper(), lead_colour),
+    ("Open intelligence gaps", str(gaps_open), "of " + str(len(S.pirs)) + " PIRs", ui.RED if gaps_open else ui.GREEN),
+    ("Sources flagged false", str(fakes), f"of {len(S.sources)} checked", ui.RED if fakes else ui.GREEN),
+    ("Deception cost", cost_txt, "to flip our call", ui.GREEN if not cost or cost["k"] >= 3 else ui.RED),
+])
+ui.bluf(f"It is <b>{A.phia}</b> ({A.probabilities[A.leading]:.0%}) that the outage was caused by "
+        f"<b>{HYP[A.leading]}</b>.")
 
-tabs = st.tabs(["1 · Direction", "2 · Collection", "🔎 Real or fake?", "3 · Processing", "4 · Analysis",
-                "5 · Dissemination", "6 · Feedback"])
+tabs = st.tabs(["🧭 Direction", "📡 Collection", "🔎 Real or fake?", "⚙️ Processing", "🧠 Analysis",
+                "🎭 Deception test", "📣 Dissemination", "🔁 Feedback"])
 
 # ---------------------------------------------------------------- 1 direction
 with tabs[0]:
@@ -244,7 +260,7 @@ with tabs[3]:
                      category_orders={"reliability": list("ABCDEF")})
     fig.update_traces(marker_size=14)
     fig.update_layout(height=320, margin=dict(l=10, r=10, t=10, b=10))
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(ui.style_fig(fig), width="stretch")
     st.caption("The rumour (S3 to S5) places the outage at 23:30; the A-graded controller log says 02:10.")
 
     st.markdown("#### Link analysis: shared pivots between sources")
@@ -270,7 +286,7 @@ with tabs[3]:
         ])
         net.update_layout(showlegend=False, height=420, margin=dict(l=10, r=10, t=10, b=10),
                           xaxis=dict(visible=False), yaxis=dict(visible=False))
-        st.plotly_chart(net, width="stretch")
+        st.plotly_chart(ui.style_fig(net), width="stretch")
         st.dataframe(pd.DataFrame([{"Pivot": r["pivot"], "Seen in": ", ".join(r["sources"])} for r in lk]),
                      hide_index=True, width="stretch")
 
@@ -300,14 +316,52 @@ with tabs[4]:
                          "PHIA": [ic.phia_term(A.probabilities[h]) for h in HYP]})
     fig = px.bar(prob, x="Probability", y="Hypothesis", orientation="h", text="PHIA", range_x=[0, 1])
     fig.update_layout(height=260, margin=dict(l=10, r=10, t=10, b=10), yaxis_title=None)
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(ui.style_fig(fig), width="stretch")
     for sid, reasons in S.ach_reasons.items():
         with st.expander(f"AI ACH reasoning for {sid}"):
             for h, r in reasons.items():
                 st.write(f"**{h}:** {r}")
 
-# ---------------------------------------------------------------- 5 dissemination
+# ---------------------------------------------------------------- deception stress test
 with tabs[5]:
+    st.subheader("🎭 What if we are being played?")
+    st.caption("Adversaries plant evidence. This test throws sources out as if they were fakes and re-runs the "
+               "analysis, to find how much deception it would take to change our conclusion. It is a "
+               "'Curveball check', named after the single uncorroborated source behind pre-2003 claims about "
+               "Iraqi mobile weapons labs.")
+    lead = ST["leading"]
+    if cost:
+        names = ", ".join(f"{i} ({grades[i].code})" for i in cost["sources"])
+        colour = ui.RED if cost["k"] == 1 else ui.AMBER if cost["k"] == 2 else ui.GREEN
+        verdict = ("FRAGILE: our call rests on one source" if cost["k"] == 1 else
+                   "MODERATE: two coordinated fakes would flip it" if cost["k"] == 2 else
+                   "ROBUST: a deception would have to be large and coordinated")
+        ui.bigcard("DECEPTION COST", f"{cost['k']} source{'s' if cost['k'] > 1 else ''}",
+                   f"<b>{verdict}</b><br>To make us conclude <b>{cost['new_leading']}: {HYP[cost['new_leading']]}</b>, "
+                   f"an adversary would have to fake or plant all of: {names}.", colour)
+    else:
+        ui.bigcard("DECEPTION COST", f">{ST['max_k']} sources",
+                   f"No combination of {ST['max_k']} or fewer fake sources changes our conclusion.", ui.GREEN)
+    st.write("")
+    ps = pd.DataFrame(ST["per_source"])
+    ps["label"] = ps["id"] + " · " + ps["grade"]
+    ps["colour"] = ps["delta"].apply(lambda d: "lowers" if d < -0.005 else ("raises" if d > 0.005 else "no change"))
+    fig = px.bar(ps.iloc[::-1], x="delta", y="label", orientation="h", color="colour",
+                 color_discrete_map={"lowers": ui.RED, "raises": ui.GREEN, "no change": ui.MUTED},
+                 hover_data=["title", "phia_without"],
+                 labels={"delta": f"Change in P({lead}) if this source were fake", "label": ""})
+    fig.update_layout(height=60 + 34 * len(ps), margin=dict(l=10, r=10, t=10, b=10), showlegend=False)
+    fig.update_xaxes(tickformat="+.0%")
+    st.plotly_chart(ui.style_fig(fig), width="stretch")
+    top = ST["per_source"][0]
+    st.markdown(f"**Load-bearing source:** if **{top['id']}** ({top['title']}, {top['grade']}) turned out to be "
+                f"planted, {lead} would move from {ST['p']:.0%} to **{top['p_without']:.0%} "
+                f"({top['phia_without']})**. Protect and re-verify this source first.")
+    st.caption("Strong sources supporting the call: " + ", ".join(ST["strong_supporters"]) +
+               ". Ingest the late report in Feedback and watch the deception cost rise.")
+
+# ---------------------------------------------------------------- 5 dissemination
+with tabs[6]:
     st.subheader("Dissemination: BLUF assessment for the decision-maker")
     report = ic.build_report(SC, S.sources, grades, A, S.pirs, flags, processed)
     b1, b2 = st.columns([1, 3])
@@ -322,7 +376,7 @@ with tabs[5]:
         st.markdown(final)
 
 # ---------------------------------------------------------------- 6 feedback
-with tabs[6]:
+with tabs[7]:
     st.subheader("Feedback: new evidence arrives and the assessment evolves")
     ids = {s["id"] for s in S.sources}
     late = [s for s in SC["late_sources"] if s["id"] not in ids]
@@ -344,7 +398,7 @@ with tabs[6]:
     for y, lab in [(0.25, "unlikely"), (0.55, "likely"), (0.80, "highly likely")]:
         fig.add_hline(y=y, line_dash="dot", line_color="#888", annotation_text=lab, annotation_position="top left")
     fig.update_layout(height=320, margin=dict(l=10, r=10, t=10, b=10), xaxis_title=None)
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(ui.style_fig(fig), width="stretch")
 
     st.markdown("#### What changed and why")
     if not S.changelog:

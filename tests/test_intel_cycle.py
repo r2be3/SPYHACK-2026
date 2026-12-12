@@ -70,3 +70,11 @@ def test_page_verify_tab_offline_paste():
     assert at.session_state.verify_pick == "P1"
     # the late report button must still be available after a paste
     assert any("Ingest late report S9" in b.label for b in at.button)
+
+
+def test_deception_cost_rises_with_late_report():
+    before = ic.stress_test(SC["hypotheses"], SC["sources"], ic.grade_sources(SC["sources"]))
+    srcs = SC["sources"] + SC["late_sources"]
+    after = ic.stress_test(SC["hypotheses"], srcs, ic.grade_sources(srcs))
+    assert before["deception_cost"]["k"] == 4 and after["deception_cost"]["k"] == 5
+    assert after["per_source"][0]["id"] == "S9"   # most load-bearing after it arrives

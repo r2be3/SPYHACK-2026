@@ -393,6 +393,47 @@ def assess(hypotheses: dict[str, str], sources: list[dict], grades: dict[str, Gr
     return Assessment(probs, inc, leading, phia_term(probs[leading]), diagnostic)
 
 
+# ---------------------------------------------------------------- deception stress test
+def stress_test(hypotheses: dict[str, str], sources: list[dict], grades: dict[str, Grade],
+                max_k: int = 5) -> dict:
+    """"What if we are being played?" Remove sources as if they were planted, and re-run ACH.
+
+    - per_source: how the leading hypothesis moves when each single source is thrown out.
+    - deception_cost: the SMALLEST set of sources an adversary would have to fake for us
+      to reach a different conclusion (a Curveball check: one-source conclusions are fragile).
+    """
+    from itertools import combinations
+
+    base = assess(hypotheses, sources, grades)
+    lead, p0 = base.leading, base.probabilities[base.leading]
+    rows = []
+    for s in sources:
+        rest = [x for x in sources if x["id"] != s["id"]]
+        a = assess(hypotheses, rest, grades)
+        rows.append({"id": s["id"], "grade": grades[s["id"]].code, "title": s["title"],
+                     "p_without": a.probabilities[lead], "delta": a.probabilities[lead] - p0,
+                     "phia_without": phia_term(a.probabilities[lead]), "leading_without": a.leading})
+    rows.sort(key=lambda r: r["delta"])
+    cost = None
+    ids = [s["id"] for s in sources]
+    for k in range(1, min(max_k, len(ids) - 1) + 1):
+        best = None
+        for combo in combinations(ids, k):
+            rest = [x for x in sources if x["id"] not in combo]
+            a = assess(hypotheses, rest, grades)
+            if a.leading != lead:
+                margin = a.probabilities[a.leading] - a.probabilities[lead]
+                if best is None or margin > best["margin"]:
+                    best = {"sources": list(combo), "new_leading": a.leading,
+                            "new_p": a.probabilities[a.leading], "margin": margin}
+        if best:
+            cost = {"k": k, **best}
+            break
+    supporters = [s["id"] for s in sources if s.get("ach", {}).get(lead) == "C" and grades[s["id"]].weight >= 0.3]
+    return {"leading": lead, "p": p0, "per_source": rows, "deception_cost": cost,
+            "strong_supporters": supporters, "max_k": max_k}
+
+
 # ---------------------------------------------------------------- direction: gaps
 def pir_status(pirs: list[dict], sources: list[dict]) -> list[dict]:
     have = {k for s in sources for k in (s.get("claims") or {})}
