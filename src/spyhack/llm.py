@@ -19,7 +19,8 @@ _SYSTEM = (
     "Use UK intelligence tradecraft: Admiralty Code, PHIA Probability Yardstick, Analysis of Competing Hypotheses."
 )
 # Tried in order if the configured Gemini model name is not found (names change often).
-_GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-flash-latest"]
+_GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite",
+                          "gemini-flash-latest"]
 _working_model: str | None = None
 
 
@@ -60,9 +61,14 @@ def _ask_gemini(prompt: str, schema: dict) -> dict | None:
         try:
             resp = client.models.generate_content(model=model, contents=prompt, config=cfg)
         except errors.APIError as e:
-            if getattr(e, "code", None) == 404:      # model name not available: try the next one
-                print(f"[llm] Gemini model {model} not found, trying next")
-                continue
+            # 404 = model name not available; 429/500/503 = busy or overloaded. Try the next model.
+            if getattr(e, "code", None) in (404, 429, 500, 503):
+                print(f"[llm] Gemini model {model} unavailable ({e.code}), trying next")
+                if _working_model:          # the remembered model went busy: retry with the full chain
+                    _working_model = None
+                    return _ask_gemini(prompt, schema)
+                if model != models[-1]:
+                    continue
             raise
         _working_model = model
         return json.loads(resp.text)
