@@ -34,7 +34,7 @@ python scripts/smoke_test.py
 - **IOC Extractor** (`pages/1_IOC_Extractor.py`): paste text → IPs, domains, URLs, emails, MD5/SHA1/SHA256, CVEs, MITRE ATT&CK IDs. Refangs `hxxp`/`[.]`/`[at]` input, shows defanged output, exports CSV / JSON / STIX 2.1.
 - **Cipher Solver** (`pages/2_Cipher_Solver.py`): auto-solve (up to 4 layers) across Base64/32/85, hex, binary, decimal, Morse, URL, Caesar/ROT13, Atbash, Vigenère (key cracking), single-byte XOR; plus manual tools.
 - **Phishing Triage** (`pages/3_Phishing_Triage.py`, engine `src/spyhack/tools/phish.py`): our NCSC CC4 entry, see Demo steps.
-- **Intel Cycle Desk** (`pages/4_Intel_Cycle_Desk.py`, engine `src/spyhack/tools/intel_cycle.py`, Claude layer `src/spyhack/llm.py`): side challenges *Intelligence Evolved* and *No Time to Lie*. One synthetic case walked through all six stages of the intelligence cycle, plus a **Real or fake?** tab that verifies any source or pasted post. See the second Demo steps section.
+- **Intel Cycle Desk** (separate app `side_challenges/app.py`, run `python -m streamlit run side_challenges/app.py`; engine `src/spyhack/tools/intel_cycle.py`, Claude layer `src/spyhack/llm.py`): side challenges *Intelligence Evolved* and *No Time to Lie*. One synthetic case walked through all six stages of the intelligence cycle, plus a **Real or fake?** tab that verifies any source or pasted post. See the second Demo steps section.
 - Code lives in `src/spyhack/tools/` (standard library only) so it can be reused in any new page or script.
 
 Run all tests (expected: all passed):

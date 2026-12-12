@@ -1,4 +1,4 @@
-# pages/4_Intel_Cycle_Desk.py — opens from the sidebar of:  streamlit run app.py
+# side_challenges/app.py — run with:  python -m streamlit run side_challenges/app.py
 """Side challenge "Intelligence Evolved": a tool that aids every stage of the intelligence cycle.
 
 Direction -> Collection -> Processing -> Analysis -> Dissemination -> Feedback, on one
@@ -20,7 +20,7 @@ import streamlit as st  # noqa: E402
 from src.spyhack import llm  # noqa: E402
 from src.spyhack.tools import intel_cycle as ic  # noqa: E402
 
-st.set_page_config(page_title="Intel Cycle Desk", page_icon="🛰️", layout="wide")
+st.set_page_config(page_title="Team Chaos · Intel Cycle Desk", page_icon="🛰️", layout="wide")
 
 SC = ic.load_scenario()
 HYP = SC["hypotheses"]
