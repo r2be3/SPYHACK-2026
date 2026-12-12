@@ -1,5 +1,6 @@
 # side_challenges/.streamlit/config.toml — read when the app is started from this folder:
 #   cd side_challenges && python -m streamlit run app.py
+# Look: a Cold War case file. Manila paper, typewriter ink, rubber stamps.
 [server]
 headless = true
 enableCORS = false
@@ -12,21 +13,22 @@ toolbarMode = "minimal"
 gatherUsageStats = false
 
 [theme]
-base = "dark"
-primaryColor = "#F5B301"
-backgroundColor = "#0A0F1C"
-secondaryBackgroundColor = "#121A2B"
-textColor = "#E6EDF7"
-linkColor = "#F5B301"
-borderColor = "#22304A"
-baseRadius = "10px"
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
-headingFont = "Space Grotesk:https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap, sans-serif"
-codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap, monospace"
-codeBackgroundColor = "#0F1626"
-dataframeHeaderBackgroundColor = "#17223A"
-chartCategoricalColors = ["#F5B301", "#4FC3F7", "#EF5350", "#66BB6A", "#AB47BC", "#FF8A65"]
+base = "light"
+primaryColor = "#A4161A"
+backgroundColor = "#EDE3CC"
+secondaryBackgroundColor = "#E2D3AE"
+textColor = "#221C14"
+linkColor = "#A4161A"
+borderColor = "#B9A57A"
+baseRadius = "2px"
+font = "Courier Prime:https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap, monospace"
+headingFont = "Special Elite:https://fonts.googleapis.com/css2?family=Special+Elite&display=swap, monospace"
+codeFont = "Courier Prime:https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap, monospace"
+codeBackgroundColor = "#F6F0E1"
+dataframeHeaderBackgroundColor = "#D9C79C"
+chartCategoricalColors = ["#A4161A", "#1D3557", "#5B6B2F", "#C68B17", "#6B4E9B", "#6B6156"]
 
 [theme.sidebar]
-backgroundColor = "#0D1424"
-secondaryBackgroundColor = "#152038"
+backgroundColor = "#2B2A26"
+secondaryBackgroundColor = "#3A3833"
+textColor = "#EDE3CC"
