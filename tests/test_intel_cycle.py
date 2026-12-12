@@ -39,7 +39,7 @@ def test_override_changes_grade():
 
 
 def test_page_ingest_late_report():
-    at = AppTest.from_file(str(ROOT / "pages" / "4_Intel_Cycle_Desk.py"), default_timeout=60).run()
+    at = AppTest.from_file(str(ROOT / "side_challenges" / "app.py"), default_timeout=60).run()
     assert not at.exception, at.exception
     btn = next(b for b in at.button if "Ingest late report" in b.label)
     btn.click().run()
@@ -63,7 +63,7 @@ def test_manipulation_markers():
 
 
 def test_page_verify_tab_offline_paste():
-    at = AppTest.from_file(str(ROOT / "pages" / "4_Intel_Cycle_Desk.py"), default_timeout=60).run()
+    at = AppTest.from_file(str(ROOT / "side_challenges" / "app.py"), default_timeout=60).run()
     at.text_area(key="vtxt").input("URGENT!! insiders say Terminal 5 is next, SHARE before it is deleted").run()
     next(b for b in at.button if b.label == "Verify").click().run()
     assert not at.exception, at.exception
