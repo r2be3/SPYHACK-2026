@@ -13,7 +13,7 @@ DATA_DIR = ROOT / "data"
 load_dotenv(ROOT / ".env")
 
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
-ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5")
 OFFLINE_MODE = os.getenv("OFFLINE_MODE", "0") == "1"
 
 

@@ -1,0 +1,148 @@
+{
+  "_note": "SYNTHETIC scenario for the SpyHack 2026 demo. Every place, person, organisation, account, IP and hash is invented. IPs are from the 203.0.113.0/24 documentation range (RFC 5737).",
+  "name": "Operation GANTRY (synthetic)",
+  "summary": "Container cranes at Terminal 3 of the fictional Port of Northmere stopped at 02:10 on 10 Dec 2026. Rumours spread on social media within hours.",
+  "requirement": "Who or what caused the crane outage at Northmere Terminal 3, and is a repeat likely within the next 72 hours?",
+  "hypotheses": {
+    "H1": "Criminal cyber intrusion via the crane vendor's remote-maintenance access",
+    "H2": "Insider sabotage by port staff or contractors",
+    "H3": "Accidental technical failure (faulty vendor software update)"
+  },
+  "claim_keys": {
+    "outage_start": "Time the cranes stopped",
+    "physical_intrusion": "Whether anyone physically broke in",
+    "arrests": "Whether anyone was arrested",
+    "remote_login_account": "Account used to reach the crane controllers remotely",
+    "remote_login_source_ip": "IP address the remote login came from",
+    "vendor_update_scheduled": "Whether the vendor had scheduled a software update",
+    "phishing_lure": "Phishing aimed at port or vendor staff before the incident",
+    "actor_infrastructure": "IP ranges tied to a known threat cluster",
+    "follow_on_target": "Indications of a further attack"
+  },
+  "assumptions": [
+    "The port's own controller logs (S1) have not been tampered with.",
+    "The threat-intelligence bulletin (S7) describes the cluster accurately for December 2026.",
+    "Social media accounts are assessed on their observable behaviour only; nobody behind them has been identified."
+  ],
+  "sources": [
+    {
+      "id": "S1",
+      "title": "Northmere Port Authority OT incident log",
+      "origin": "official_log",
+      "origin_note": "Exported from the port's crane-control SCADA historian by the port OT team.",
+      "collected": "2026-12-10T06:30",
+      "event_time": "2026-12-10T02:10",
+      "event": "Crane PLCs on Terminal 3 restart after a remote session pushes new firmware",
+      "text": "01:52 remote session opened to T3 crane controllers by account vendor_maint via the vendor VPN gateway.\n01:55 firmware package kt-fw-4.2.1.bin pushed to PLC-T3-01..06 (SHA256 3f1c9e2a7b5d4c8e9f0a1b2c3d4e5f60718293a4b5c6d7e8f9a0b1c2d3e4f5a6).\n02:10 all six T3 cranes enter fault state; operators report loss of control.\n02:40 remote session closed. No physical access alarms on T3.",
+      "claims": {"outage_start": "02:10", "remote_login_account": "vendor_maint", "physical_intrusion": "no"},
+      "ach": {"H1": "C", "H2": "N", "H3": "C"}
+    },
+    {
+      "id": "S2",
+      "title": "Northmere Police press statement",
+      "origin": "law_enforcement",
+      "origin_note": "Public statement from the (fictional) Northmere Police press office.",
+      "collected": "2026-12-10T11:00",
+      "event_time": "2026-12-10T09:30",
+      "event": "Police find no sign of physical break-in; no arrests made",
+      "text": "Officers attended Northmere Port at 03:15 following a report of equipment failure at Terminal 3. CCTV review shows no unauthorised entry to the site. No arrests have been made and enquiries are ongoing with the port's cyber security team.",
+      "claims": {"physical_intrusion": "no", "arrests": "none"},
+      "ach": {"H1": "C", "H2": "I", "H3": "C"}
+    },
+    {
+      "id": "S3",
+      "title": "Telegram channel @HarbourTruth",
+      "origin": "social_media_anonymous",
+      "origin_note": "Anonymous Telegram channel, 2,100 subscribers, no track record.",
+      "collected": "2026-12-10T08:05",
+      "event_time": "2026-12-09T23:30",
+      "event": "Anonymous channel claims insiders shut the cranes and three workers were arrested",
+      "text": "BREAKING: insiders at Northmere Port deliberately shut down the cranes at 23:30 last night. Three dock workers have already been ARRESTED. The authorities are covering it up. Share before this gets deleted!!",
+      "claims": {"outage_start": "23:30", "arrests": "three workers", "physical_intrusion": "yes"},
+      "ach": {"H1": "I", "H2": "C", "H3": "I"}
+    },
+    {
+      "id": "S4",
+      "title": "X/Twitter account @northmere_news24",
+      "origin": "social_media_new_account",
+      "origin_note": "Account created 9 Dec 2026, 4 followers, posted within 6 minutes of S3.",
+      "collected": "2026-12-10T08:11",
+      "event_time": "2026-12-09T23:30",
+      "event": "New account repeats the insider claim word for word",
+      "text": "BREAKING: insiders at Northmere Port deliberately shut down the cranes at 23:30 last night. Three dock workers have already been ARRESTED. The authorities are covering it up. Share before this gets deleted",
+      "claims": {"outage_start": "23:30", "arrests": "three workers"},
+      "ach": {"H1": "I", "H2": "C", "H3": "I"}
+    },
+    {
+      "id": "S5",
+      "title": "X/Twitter account @dock_watch_uk",
+      "origin": "social_media_new_account",
+      "origin_note": "Account created 9 Dec 2026, 11 followers, posted within 9 minutes of S3.",
+      "collected": "2026-12-10T08:14",
+      "event_time": "2026-12-09T23:30",
+      "event": "Second new account repeats the insider claim",
+      "text": "insiders at Northmere Port deliberately shut down the cranes at 23:30 last night. Three dock workers have already been ARRESTED. The authorities are covering it up! #Northmere #cranes",
+      "claims": {"outage_start": "23:30", "arrests": "three workers"},
+      "ach": {"H1": "I", "H2": "C", "H3": "I"}
+    },
+    {
+      "id": "S6",
+      "title": "Phishing email reported by vendor engineer",
+      "origin": "email_artefact",
+      "origin_note": "Email forwarded to the port SOC by a KraneTech field engineer on 7 Dec 2026.",
+      "collected": "2026-12-10T10:20",
+      "event_time": "2026-12-07T14:02",
+      "event": "Vendor engineer receives fake KraneTech password-reset email from a lookalike domain",
+      "text": "From: KraneTech Support <it-desk@kranetech-support.com>\nSubject: Urgent: reset your remote maintenance password\nYour vendor_maint credentials expire today. Reset now at hxxps://kranetech-support[.]com/reset to avoid losing access. Login page hosted on 203.0.113.45.",
+      "claims": {"phishing_lure": "kranetech-support.com", "remote_login_account": "vendor_maint"},
+      "ach": {"H1": "C", "H2": "N", "H3": "N"}
+    },
+    {
+      "id": "S7",
+      "title": "Commercial CTI bulletin on cluster BLACK TIDE",
+      "origin": "threat_intel_vendor",
+      "origin_note": "Paid threat-intelligence feed, generally accurate, sometimes late.",
+      "collected": "2026-12-10T10:45",
+      "event_time": "2026-11-28T00:00",
+      "event": "Bulletin: BLACK TIDE targets logistics firms through vendor remote access",
+      "text": "BLACK TIDE (financially motivated) targets ports and logistics firms. TTPs: phishing for vendor credentials (T1566.002), abuse of external remote services (T1133), valid accounts (T1078), inhibit system recovery (T1490). Known infrastructure: 203.0.113.0/24. Extortion demands typically follow within 72 hours.",
+      "claims": {"actor_infrastructure": "203.0.113.0/24"},
+      "ach": {"H1": "C", "H2": "N", "H3": "N"}
+    },
+    {
+      "id": "S8",
+      "title": "Encoded note recovered from engineering workstation",
+      "origin": "internal_artefact",
+      "origin_note": "Text file found by the port SOC on the T3 engineering workstation during triage.",
+      "collected": "2026-12-10T12:10",
+      "event_time": "2026-12-10T02:05",
+      "event": "Encoded note left on engineering workstation",
+      "text": "notes.txt (created 02:05):\nQ1VORlIgR0pCLiBHUkVaVkFOWSBTVklSLiBTRVZRTkwgMDIwMC4gRk5aUiBRQkJFLg==",
+      "claims": {"follow_on_target": "terminal five friday 0200"},
+      "ach": {"H1": "C", "H2": "C", "H3": "I"}
+    }
+  ],
+  "late_sources": [
+    {
+      "id": "S9",
+      "title": "KraneTech security team statement",
+      "origin": "vendor_statement",
+      "origin_note": "Written statement from the crane vendor's security team to the port CISO.",
+      "collected": "2026-12-10T15:30",
+      "event_time": "2026-12-10T01:52",
+      "event": "Vendor confirms vendor_maint login came from 203.0.113.45 and no update was scheduled",
+      "text": "KraneTech has reviewed its VPN gateway logs. The vendor_maint session at 01:52 originated from 203.0.113.45, which is not a KraneTech address. No firmware update was scheduled for Northmere. The firmware file kt-fw-4.2.1.bin is not a KraneTech release. MFA was not enabled on this legacy account; we have now disabled it.",
+      "claims": {"remote_login_account": "vendor_maint", "remote_login_source_ip": "203.0.113.45", "vendor_update_scheduled": "no"},
+      "ach": {"H1": "C", "H2": "I", "H3": "I"}
+    }
+  ],
+  "cached_direction": {
+    "pirs": [
+      {"id": "PIR1", "question": "How did the attacker or fault reach the crane controllers?", "indicators": ["Remote sessions to PLCs", "Accounts used", "Firmware changes"], "collection": ["Port OT logs", "Vendor VPN logs", "Engineering workstation forensics"], "claim_keys": ["remote_login_account", "remote_login_source_ip"]},
+      {"id": "PIR2", "question": "Was the outage deliberate or accidental?", "indicators": ["Scheduled vs unscheduled update", "Authentic vs rogue firmware"], "collection": ["Vendor change records", "Firmware hash check"], "claim_keys": ["vendor_update_scheduled"]},
+      {"id": "PIR3", "question": "Is there evidence of insider or physical involvement?", "indicators": ["Access alarms", "CCTV", "Arrests"], "collection": ["Police", "Site security"], "claim_keys": ["physical_intrusion", "arrests"]},
+      {"id": "PIR4", "question": "Does the activity match a known threat actor?", "indicators": ["Phishing lures", "Overlapping infrastructure", "ATT&CK TTPs"], "collection": ["CTI feeds", "Email gateway"], "claim_keys": ["phishing_lure", "actor_infrastructure"]},
+      {"id": "PIR5", "question": "Is a repeat or follow-on attack likely in the next 72 hours?", "indicators": ["Notes or demands left by the actor", "Further remote logins"], "collection": ["Host forensics", "Extortion channels"], "claim_keys": ["follow_on_target"]}
+    ]
+  }
+}
