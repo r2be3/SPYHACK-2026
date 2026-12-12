@@ -34,6 +34,7 @@ python scripts/smoke_test.py
 - **IOC Extractor** (`pages/1_IOC_Extractor.py`): paste text → IPs, domains, URLs, emails, MD5/SHA1/SHA256, CVEs, MITRE ATT&CK IDs. Refangs `hxxp`/`[.]`/`[at]` input, shows defanged output, exports CSV / JSON / STIX 2.1.
 - **Cipher Solver** (`pages/2_Cipher_Solver.py`): auto-solve (up to 4 layers) across Base64/32/85, hex, binary, decimal, Morse, URL, Caesar/ROT13, Atbash, Vigenère (key cracking), single-byte XOR; plus manual tools.
 - **Phishing Triage** (`pages/3_Phishing_Triage.py`, engine `src/spyhack/tools/phish.py`): our NCSC CC4 entry, see Demo steps.
+- **Intel Cycle Desk** (`pages/4_Intel_Cycle_Desk.py`, engine `src/spyhack/tools/intel_cycle.py`, Claude layer `src/spyhack/llm.py`): side challenge *Intelligence Evolved*. One synthetic case walked through all six stages of the intelligence cycle, see the second Demo steps section.
 - Code lives in `src/spyhack/tools/` (standard library only) so it can be reused in any new page or script.
 
 Run all tests (expected: all passed):
@@ -47,9 +48,15 @@ python -m pytest -q
 2. Load `05_genuine_it_notice_SYNTHETIC.eml` → it mentions passwords but is DELIVERED (*unlikely*): the tool is not a keyword filter. Download the BLUF intelligence brief and the STIX 2.1 IOC bundle.
 3. **Mailbox triage** tab → all six emails ranked at once: the user is never asked to judge any of the suspicious ones. The BEC payment-change email passes SPF/DKIM/DMARC yet still goes to an analyst because of content and Reply-To signals.
 
+## Demo steps (page: **Intel Cycle Desk**, side challenge *Intelligence Evolved*)
+1. **Direction**: the requirement "Who caused the crane outage, and will it repeat in 72 hours?" becomes five PIRs (Claude, or a cached set offline). Each PIR is tied to the claims that answer it, so open gaps show in red.
+2. **Collection + Processing**: eight synthetic sources get Admiralty grades automatically. Three social media posts repeating a rumour are detected as near-identical copies, counted as one voice, and graded E5/F5 because the A-graded controller log contradicts them (bridge to *No Time to Lie*). An encoded note is decoded by the cipher solver; IOCs, pivots and a timeline are extracted.
+3. **Analysis to Feedback**: the ACH matrix, weighted by source grade, puts H1 (cyber intrusion via vendor access) at *likely* (63%). Click **Ingest late report S9**: the vendor confirms the login came from the phishing IP, the PIR2 gap closes, and H1 moves to *highly likely* (89%) with a change log. Analyst overrides need a reason and go into the audit log. The BLUF report is generated from the engine; Claude only polishes wording.
+
 ## Data sources
 - `data/sample_events_SYNTHETIC.csv` — synthetic placeholder data, not real.
 - `data/phish_samples/*.eml` — six synthetic emails (fictional organisation `northbridge-uni.example`, RFC 5737 IPs, placeholder bank details). Not real messages.
+- `data/intel_scenario/gantry_SYNTHETIC.json` — synthetic Operation GANTRY case (fictional Port of Northmere, KraneTech, BLACK TIDE; RFC 5737 IPs). Includes cached PIRs so the demo works offline.
 - `data/sample_threat_report_SYNTHETIC.txt` — synthetic threat report; IPs/domains are reserved documentation ranges (RFC 5737, RFC 3849, `.example`), CVE-2099-12345 is a placeholder.
 - _[Organiser-provided data, with Admiralty grading where useful]_
 
@@ -60,6 +67,7 @@ _[Which AI tools we used (e.g. Claude for code help / entity extraction) and for
 - Phishing triage is heuristic (about 20 weighted signals combined by noisy-OR); weights are expert judgement, not trained on a labelled corpus. Next step: calibrate on a public phishing dataset.
 - It trusts the receiving server's `Authentication-Results` header and does not detonate links or attachments.
 - A compromised genuine account passes all sender checks; only content signals catch it.
+- Intel Cycle Desk: ACH probabilities come from a simple weighted softmax over consistency ratings; they are an aid to judgement, not a calibrated forecast. Admiralty grades are suggestions from origin type and cross-source corroboration, and the analyst can override them (logged).
 - Misuse risk: reading mail content is sensitive. Run it inside the mail gateway, log every decision, keep a human in the loop for the review band, and store only indicators, not message bodies.
 
 ## Project layout

@@ -1,0 +1,48 @@
+# tests/test_intel_cycle.py — intel cycle engine + page
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+from src.spyhack.tools import intel_cycle as ic
+
+ROOT = Path(__file__).resolve().parents[1]
+SC = ic.load_scenario()
+
+
+def test_amplified_rumour_is_one_voice_and_improbable():
+    grades = ic.grade_sources(SC["sources"])
+    assert grades["S4"].echoes == ["S3", "S5"]
+    for sid in ("S3", "S4", "S5"):
+        assert grades[sid].credibility == 5
+    assert grades["S1"].code == "A1"
+
+
+def test_cipher_note_is_decoded():
+    p = ic.process_source(next(s for s in SC["sources"] if s["id"] == "S8"))
+    assert p["decoded"][0]["decoded"].startswith("PHASE TWO")
+
+
+def test_late_report_raises_confidence_and_closes_gap():
+    _, _, before, _, pirs = ic.run_all(SC, SC["sources"])
+    after_src = SC["sources"] + SC["late_sources"]
+    _, _, after, _, _ = ic.run_all(SC, after_src)
+    assert before.leading == after.leading == "H1"
+    assert after.probabilities["H1"] > before.probabilities["H1"] + 0.15
+    st_before = {r["id"]: r["status"] for r in ic.pir_status(pirs, SC["sources"])}
+    st_after = {r["id"]: r["status"] for r in ic.pir_status(pirs, after_src)}
+    assert st_before["PIR2"] == "GAP" and st_after["PIR2"] == "Answered"
+
+
+def test_override_changes_grade():
+    g = ic.grade_sources(SC["sources"], {"S6": {"reliability": "E", "credibility": 5}})
+    assert g["S6"].code == "E5" and g["S6"].overridden
+
+
+def test_page_ingest_late_report():
+    at = AppTest.from_file(str(ROOT / "pages" / "4_Intel_Cycle_Desk.py"), default_timeout=60).run()
+    assert not at.exception, at.exception
+    btn = next(b for b in at.button if "Ingest late report" in b.label)
+    btn.click().run()
+    assert not at.exception, at.exception
+    assert len(at.session_state.sources) == 9
+    assert at.session_state.changelog

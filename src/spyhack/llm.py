@@ -1,0 +1,128 @@
+# src/spyhack/llm.py
+"""Thin Claude API layer for the Intel Cycle Desk.
+
+Every function returns None when there is no API key, OFFLINE_MODE=1, or the call
+fails, so the page can fall back to cached/offline results and the demo never
+depends on wifi. Keys come from .env and are never printed.
+
+Self-test (needs a key):  python -m src.spyhack.llm
+"""
+from __future__ import annotations
+
+import json
+
+from src.spyhack import config
+
+_SYSTEM = (
+    "You are an intelligence analyst's assistant at a UK hackathon working on a SYNTHETIC exercise. "
+    "Be precise and sceptical. Never invent facts that are not in the text you are given. "
+    "Use UK intelligence tradecraft: Admiralty Code, PHIA Probability Yardstick, Analysis of Competing Hypotheses."
+)
+
+
+def available() -> bool:
+    return config.has_api_key() and not config.OFFLINE_MODE
+
+
+def _ask_json(prompt: str, schema: dict, max_tokens: int = 8000) -> dict | None:
+    if not available():
+        return None
+    try:
+        import anthropic
+
+        client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY, timeout=90.0)
+        resp = client.beta.messages.create(
+            model=config.ANTHROPIC_MODEL,
+            max_tokens=max_tokens,
+            system=_SYSTEM,
+            messages=[{"role": "user", "content": prompt}],
+            output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
+            # If a safety classifier declines, retry server-side on Anthropic's recommended model.
+            betas=["server-side-fallback-2026-07-01"],
+            fallbacks="default",
+        )
+        if resp.stop_reason in ("refusal", "max_tokens"):
+            return None
+        text = next(b.text for b in resp.content if b.type == "text")
+        return json.loads(text)
+    except Exception as e:  # noqa: BLE001 - any failure means "use the offline path"
+        print(f"[llm] Claude call failed, using offline fallback: {type(e).__name__}")
+        return None
+
+
+def _obj(props: dict, required: list[str] | None = None) -> dict:
+    return {"type": "object", "properties": props, "required": required or list(props), "additionalProperties": False}
+
+
+_STR = {"type": "string"}
+
+
+def decompose_requirement(question: str, claim_keys: dict[str, str]) -> dict | None:
+    """Direction: turn a question into Priority Intelligence Requirements."""
+    schema = _obj({"pirs": {"type": "array", "items": _obj({
+        "id": _STR, "question": _STR,
+        "indicators": {"type": "array", "items": _STR},
+        "collection": {"type": "array", "items": _STR},
+        "claim_keys": {"type": "array", "items": {"type": "string", "enum": list(claim_keys)}},
+    })}})
+    prompt = (
+        f"Intelligence requirement from the customer:\n{question}\n\n"
+        "Break it into 3-6 Priority Intelligence Requirements (ids PIR1, PIR2, ...). For each give observable "
+        "indicators, realistic collection sources, and which of these tracked claim keys would answer it:\n"
+        + json.dumps(claim_keys, indent=1)
+    )
+    return _ask_json(prompt, schema)
+
+
+def analyse_source(text: str, origin_note: str, hypotheses: dict[str, str], claim_keys: dict[str, str]) -> dict | None:
+    """Collection + processing + analysis for one new source pasted by the analyst."""
+    schema = _obj({
+        "title": _STR,
+        "origin": {"type": "string", "enum": ["official_log", "law_enforcement", "vendor_statement",
+                                               "threat_intel_vendor", "internal_artefact", "email_artefact",
+                                               "news_outlet", "social_media_named", "social_media_anonymous",
+                                               "social_media_new_account", "unknown"]},
+        "event_time": _STR,
+        "event": _STR,
+        "entities": {"type": "array", "items": _STR},
+        "claims": {"type": "array", "items": _obj({"key": {"type": "string", "enum": list(claim_keys)}, "value": _STR})},
+        "ach": {"type": "array", "items": _obj({"hypothesis": {"type": "string", "enum": list(hypotheses)},
+                                                "rating": {"type": "string", "enum": ["C", "I", "N"]},
+                                                "reason": _STR})},
+    })
+    prompt = (
+        f"New source text:\n<<<\n{text}\n>>>\nWhere it came from: {origin_note or 'not stated'}\n\n"
+        "1) Give a short title and pick the origin type. 2) event_time as ISO 'YYYY-MM-DDTHH:MM' if stated, else ''. "
+        "3) One-line event summary. 4) Named entities (people, orgs, accounts, places, files). "
+        "5) Claims ONLY for these keys, values short and lowercase where possible, matching formats like '02:10', "
+        "'no', 'vendor_maint', '203.0.113.45':\n" + json.dumps(claim_keys, indent=1) +
+        "\n6) For each hypothesis rate the source C (consistent), I (inconsistent) or N (neutral) with a short reason:\n"
+        + json.dumps(hypotheses, indent=1)
+    )
+    out = _ask_json(prompt, schema)
+    if out:
+        out["claims"] = {c["key"]: c["value"] for c in out["claims"]}
+        out["ach_reasons"] = {r["hypothesis"]: r["reason"] for r in out["ach"]}
+        out["ach"] = {r["hypothesis"]: r["rating"] for r in out["ach"]}
+    return out
+
+
+def polish_report(markdown: str) -> str | None:
+    """Dissemination: tighten the auto-generated report without changing any judgement."""
+    schema = _obj({"report_markdown": _STR})
+    prompt = (
+        "Rewrite this intelligence assessment so it reads like a professional UK assessment for a senior "
+        "decision-maker. Keep the BLUF first, keep every probability word, number, source id and Admiralty "
+        "grade exactly as given, add nothing that is not in the text, keep it under 450 words, Markdown.\n\n"
+        + markdown
+    )
+    out = _ask_json(prompt, schema)
+    return out["report_markdown"] if out else None
+
+
+if __name__ == "__main__":
+    print("Claude available:", available(), "| model:", config.ANTHROPIC_MODEL)
+    if available():
+        r = decompose_requirement("Who disrupted the port cranes and will it happen again?",
+                                  {"outage_start": "Time the cranes stopped", "arrests": "Any arrests"})
+        print(json.dumps(r, indent=1) if r else "No result (see error above).")
