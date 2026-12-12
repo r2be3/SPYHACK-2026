@@ -1,0 +1,23 @@
+From: "Accounts Team - Harbour Catering Ltd" <accounts@harbour-catering.example>
+Reply-To: harbour.accounts@freemail-inbox.example
+To: finance@northbridge-uni.example
+Subject: Updated bank details for outstanding invoice INV-2291
+Date: Thu, 10 Dec 2026 16:40:11 +0000
+Return-Path: <accounts@harbour-catering.example>
+Authentication-Results: mx.northbridge-uni.example; spf=pass smtp.mailfrom=harbour-catering.example; dkim=pass header.d=harbour-catering.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+Please note we have moved banks. Our new bank details are below and should be
+used for the outstanding invoice INV-2291 and all future payments.
+
+Sort code: 00-00-00 (SYNTHETIC)
+Account: 00000000 (SYNTHETIC)
+
+Please process this today as the payment is now overdue. Kindly keep this
+confidential until our finance director announces the change.
+
+Regards,
+Accounts Team

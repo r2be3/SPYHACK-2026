@@ -1,0 +1,13 @@
+From: "Northbridge Students' Union" <news@northbridge-uni.example>
+To: student@northbridge-uni.example
+Subject: This week on campus: careers fair and winter social
+Date: Mon, 07 Dec 2026 09:00:00 +0000
+Return-Path: <news@northbridge-uni.example>
+Authentication-Results: mx.northbridge-uni.example; spf=pass smtp.mailfrom=northbridge-uni.example; dkim=pass header.d=northbridge-uni.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<h2>This week on campus</h2>
+<p>The careers fair is on Wednesday in the main hall. See the full list of employers on
+<a href="https://www.northbridge-uni.example/events/careers-fair">the events page</a>.</p>
+<p>Tickets for the winter social are at <a href="https://su.northbridge-uni.example/tickets">su.northbridge-uni.example/tickets</a>.</p>

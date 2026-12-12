@@ -1,9 +1,11 @@
 # SpyHack 2026 — Team Chaos
 
-**Summary:** _[One line: what our tool does and who it is for. Fill in on the day.]_
+**Summary:** Phishing triage that makes the computer, not the user, judge every email, and explain why. Our answer to [NCSC research problem book CC4: "How do we make phishing a thing of the past?"](https://www.ncsc.gov.uk/collection/problem-book/cross-cutting/cc4-make-phishing-thing-past).
 
 ## Problem
-_[Who in intelligence/security has this pain, and why it matters.]_
+Phishing is still the most common way into an organisation, and security advice still asks users to spot it.
+The NCSC's problem book (CC4) says: *"we shouldn't expect a user to be able to detect a suspicious message when a computer can't."*
+SOC and IT teams need a triage step that stops obvious phish, routes the grey cases to an analyst, and explains every decision.
 
 ## Setup — no install (browser only, any computer)
 1. On the repo page on GitHub, click the green **Code** button → **Codespaces** tab → **Create codespace on main**.
@@ -31,6 +33,7 @@ python scripts/smoke_test.py
 ## Ready-made tools (open from the app's left sidebar)
 - **IOC Extractor** (`pages/1_IOC_Extractor.py`): paste text → IPs, domains, URLs, emails, MD5/SHA1/SHA256, CVEs, MITRE ATT&CK IDs. Refangs `hxxp`/`[.]`/`[at]` input, shows defanged output, exports CSV / JSON / STIX 2.1.
 - **Cipher Solver** (`pages/2_Cipher_Solver.py`): auto-solve (up to 4 layers) across Base64/32/85, hex, binary, decimal, Morse, URL, Caesar/ROT13, Atbash, Vigenère (key cracking), single-byte XOR; plus manual tools.
+- **Phishing Triage** (`pages/3_Phishing_Triage.py`, engine `src/spyhack/tools/phish.py`): our NCSC CC4 entry, see Demo steps.
 - Code lives in `src/spyhack/tools/` (standard library only) so it can be reused in any new page or script.
 
 Run all tests (expected: all passed):
@@ -39,13 +42,14 @@ Run all tests (expected: all passed):
 python -m pytest -q
 ```
 
-## Demo steps
-1. _[Step the judge sees first]_
-2. _[Step 2]_
-3. _[Step 3: the payoff]_
+## Demo steps (page: **Phishing Triage** in the sidebar)
+1. **Single email** tab → load `01_credential_phish_SYNTHETIC.eml` → red QUARANTINE, 92% (*highly likely* on the PHIA yardstick), with every reason shown: lookalike domain `northbrldge-uni`, link text that hides a raw IP, DMARC fail.
+2. Load `05_genuine_it_notice_SYNTHETIC.eml` → it mentions passwords but is DELIVERED (*unlikely*): the tool is not a keyword filter. Download the BLUF intelligence brief and the STIX 2.1 IOC bundle.
+3. **Mailbox triage** tab → all six emails ranked at once: the user is never asked to judge any of the suspicious ones. The BEC payment-change email passes SPF/DKIM/DMARC yet still goes to an analyst because of content and Reply-To signals.
 
 ## Data sources
 - `data/sample_events_SYNTHETIC.csv` — synthetic placeholder data, not real.
+- `data/phish_samples/*.eml` — six synthetic emails (fictional organisation `northbridge-uni.example`, RFC 5737 IPs, placeholder bank details). Not real messages.
 - `data/sample_threat_report_SYNTHETIC.txt` — synthetic threat report; IPs/domains are reserved documentation ranges (RFC 5737, RFC 3849, `.example`), CVE-2099-12345 is a placeholder.
 - _[Organiser-provided data, with Admiralty grading where useful]_
 
@@ -53,13 +57,15 @@ python -m pytest -q
 _[Which AI tools we used (e.g. Claude for code help / entity extraction) and for what.]_
 
 ## Limitations
-- _[Accuracy limits, data gaps, what would change our assessment]_
-- _[Misuse risks and mitigations: access control, audit logging, human-in-the-loop]_
+- Phishing triage is heuristic (about 20 weighted signals combined by noisy-OR); weights are expert judgement, not trained on a labelled corpus. Next step: calibrate on a public phishing dataset.
+- It trusts the receiving server's `Authentication-Results` header and does not detonate links or attachments.
+- A compromised genuine account passes all sender checks; only content signals catch it.
+- Misuse risk: reading mail content is sensitive. Run it inside the mail gateway, log every decision, keep a human in the loop for the review band, and store only indicators, not message bodies.
 
 ## Project layout
 ```
 app.py              Streamlit app (entry point)
-pages/              Extra app pages (IOC Extractor, Cipher Solver)
+pages/              Extra app pages (IOC Extractor, Cipher Solver, Phishing Triage)
 src/spyhack/        Shared code (config, data loading)
 src/spyhack/tools/  IOC extractor + cipher solver (stdlib only)
 tests/              pytest tests

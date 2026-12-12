@@ -1,0 +1,18 @@
+From: "Northbridge IT Services" <it-services@northbridge-uni.example>
+To: staff@northbridge-uni.example
+Subject: Reminder: password expiry policy changes in January
+Date: Tue, 08 Dec 2026 10:30:00 +0000
+Return-Path: <it-services@northbridge-uni.example>
+Authentication-Results: mx.northbridge-uni.example; spf=pass smtp.mailfrom=northbridge-uni.example; dkim=pass header.d=northbridge-uni.example; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+From January we are moving to passwordless sign-in with security keys, so the
+90-day password expiry will end. No action is needed from you today.
+
+We will never ask you for your password by email. Details are on
+https://it.northbridge-uni.example/passwordless
+
+IT Services
