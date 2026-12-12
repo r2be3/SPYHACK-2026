@@ -13,4 +13,4 @@ cd side_challenges && python -m streamlit run app.py
 
 Start it from the `side_challenges` folder so it picks up its dark theme (`side_challenges/.streamlit/config.toml`). This is a standalone app: it shows only this tool, not the main-challenge pages.
 AI: set `GEMINI_API_KEY` in `.env` (offline fallback if missing). All data is SYNTHETIC.
-Engine: `src/spyhack/tools/intel_cycle.py`; AI layer: `src/spyhack/llm.py`; scenario: `data/intel_scenario/gantry_SYNTHETIC.json`.
+Engine: `src/spyhack/tools/intel_cycle.py`; AI layer: `src/spyhack/llm.py`; scenarios: `data/intel_scenario/*_SYNTHETIC.json` (GANTRY = port crane outage, LANTERN = fake evacuation alert + deepfake; switch in the sidebar).

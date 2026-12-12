@@ -1,0 +1,313 @@
+{
+  "_note": "SYNTHETIC scenario for the SpyHack 2026 demo. Every place, person, organisation, account, IP and hash is invented. IPs are from the 198.51.100.0/24 documentation range (RFC 5737).",
+  "name": "Operation LANTERN (synthetic)",
+  "codename": "LANTERN",
+  "file_no": "TC/2026/1213",
+  "summary": "At 19:40 on 11 Dec 2026 every phone in the fictional city of Kestrelford received an emergency alert: 'chemical leak, evacuate Zone B now'. Minutes later a video of the city's emergency director 'confirming' deaths went viral. Roads jammed and two hospitals were overwhelmed.",
+  "requirement": "Was the false evacuation alert in Kestrelford a deliberate influence operation, who is likely behind it, and is a second wave likely in the next 72 hours?",
+  "bluf_lead": "the false evacuation alert was",
+  "hypotheses": {
+    "H1": "Hostile influence operation: alert account hijacked and paired with a deepfake video",
+    "H2": "A real chemical leak that the authorities are covering up",
+    "H3": "Accidental test message by council staff, then exploited by opportunists"
+  },
+  "would_change": {
+    "H1": "Proof that the alerts_ops login came from inside the council network, or that the video is authentic.",
+    "H2": "Any independent air-quality reading above safe limits in Zone B.",
+    "H3": "A council change record showing a test broadcast was scheduled for 11 Dec."
+  },
+  "claim_keys": {
+    "alert_time": "Time the emergency alert was broadcast",
+    "alert_account": "Account that sent the alert",
+    "alert_test_flag": "Whether the alert was marked as a test",
+    "alert_source_ip": "IP address the alert login came from",
+    "chemical_leak": "Whether there was any chemical leak",
+    "casualties": "Number of casualties",
+    "video_authentic": "Whether the 'emergency director' video is genuine",
+    "video_created": "When the video file was created",
+    "test_scheduled": "Whether a test broadcast was scheduled",
+    "actor_infrastructure": "IP ranges tied to a known influence cluster",
+    "follow_on_target": "Indications of a second wave"
+  },
+  "gazetteer": [
+    "Kestrelford",
+    "Zone B",
+    "Halden Chemicals",
+    "GREY HERON",
+    "AlertCast",
+    "Dr Mara Venn"
+  ],
+  "timeline_note": "The viral video file was created at 18:55, 45 minutes BEFORE the alert it claims to react to.",
+  "verify_placeholder": "e.g. LEAKED: second toxic cloud heading to the city centre tonight, the council is lying, share now!",
+  "paste_placeholder": "e.g. statement from Kestrelford hospital trust",
+  "assumptions": [
+    "The AlertCast audit log (S1) has not been altered.",
+    "The influence-cluster bulletin (S7) is accurate for December 2026.",
+    "Social media accounts are assessed on observable behaviour only; nobody behind them has been identified.",
+    "Dr Mara Venn is a fictional official invented for this exercise."
+  ],
+  "sources": [
+    {
+      "id": "S1",
+      "title": "AlertCast emergency-alert platform audit log",
+      "origin": "official_log",
+      "origin_note": "Exported by the Kestrelford Council resilience team from the (fictional) AlertCast platform.",
+      "collected": "2026-12-11T21:10",
+      "event_time": "2026-12-11T19:40",
+      "event": "Live (not test) evacuation alert broadcast city-wide from account alerts_ops",
+      "text": "19:31 login alerts_ops from 198.51.100.23 (new device, no MFA prompt: legacy account).\n19:38 template 'CHEMICAL LEAK - EVACUATE ZONE B NOW' created.\n19:40 broadcast to all cells in Kestrelford. test_flag=false.\n19:44 alerts_ops session ended. 19:58 council duty officer issues cancellation.",
+      "claims": {
+        "alert_time": "19:40",
+        "alert_account": "alerts_ops",
+        "alert_test_flag": "no"
+      },
+      "ach": {
+        "H1": "C",
+        "H2": "N",
+        "H3": "C"
+      }
+    },
+    {
+      "id": "S2",
+      "title": "Kestrelford Fire & Rescue statement",
+      "origin": "law_enforcement",
+      "origin_note": "Public statement from the (fictional) Kestrelford Fire & Rescue Service.",
+      "collected": "2026-12-11T22:30",
+      "event_time": "2026-12-11T21:00",
+      "event": "Hazmat crews find no leak in Zone B; no casualties",
+      "text": "Hazmat crews attended Halden Chemicals and the wider Zone B from 19:52, after the 19:40 alert. Air monitoring at six points showed normal readings throughout. There has been no chemical release and no casualties. Injuries reported tonight relate to traffic congestion during the unnecessary evacuation.",
+      "claims": {
+        "alert_time": "19:40",
+        "chemical_leak": "no",
+        "casualties": "none"
+      },
+      "ach": {
+        "H1": "C",
+        "H2": "I",
+        "H3": "C"
+      }
+    },
+    {
+      "id": "S3",
+      "title": "Video post by anonymous account @kestrel_truth",
+      "origin": "social_media_anonymous",
+      "origin_note": "Anonymous video account, 900 followers, first post 3 months ago, no track record.",
+      "collected": "2026-12-11T19:47",
+      "event_time": "2026-12-11T19:46",
+      "event": "Viral video shows 'emergency director' admitting a toxic cloud and deaths",
+      "text": "LEAKED VIDEO: Kestrelford emergency director Dr Mara Venn admits a toxic cloud escaped from Halden Chemicals and DOZENS are dead. The council is covering it up. Get your family out and share before they delete this!!",
+      "claims": {
+        "chemical_leak": "yes",
+        "casualties": "dozens",
+        "video_authentic": "yes"
+      },
+      "ach": {
+        "H1": "I",
+        "H2": "C",
+        "H3": "I"
+      }
+    },
+    {
+      "id": "S4",
+      "title": "Account @zoneb_alerts_live",
+      "origin": "social_media_new_account",
+      "origin_note": "Account created 10 Dec 2026, 2 followers, reposted S3 within 3 minutes.",
+      "collected": "2026-12-11T19:50",
+      "event_time": "2026-12-11T19:46",
+      "event": "New account reposts the video claim word for word",
+      "text": "LEAKED VIDEO: Kestrelford emergency director Dr Mara Venn admits a toxic cloud escaped from Halden Chemicals and DOZENS are dead. The council is covering it up. Get your family out and share before they delete this",
+      "claims": {
+        "chemical_leak": "yes",
+        "casualties": "dozens"
+      },
+      "ach": {
+        "H1": "I",
+        "H2": "C",
+        "H3": "I"
+      }
+    },
+    {
+      "id": "S5",
+      "title": "Account @kestrelford_mum_of3",
+      "origin": "social_media_new_account",
+      "origin_note": "Account created 10 Dec 2026, 7 followers, profile photo is AI-generated.",
+      "collected": "2026-12-11T19:53",
+      "event_time": "2026-12-11T19:46",
+      "event": "Second new account repeats the claim with a personal framing",
+      "text": "Kestrelford emergency director Dr Mara Venn admits a toxic cloud escaped from Halden Chemicals and DOZENS are dead. The council is covering it up! Get your family out #Kestrelford #ZoneB",
+      "claims": {
+        "chemical_leak": "yes",
+        "casualties": "dozens"
+      },
+      "ach": {
+        "H1": "I",
+        "H2": "C",
+        "H3": "I"
+      }
+    },
+    {
+      "id": "S6",
+      "title": "Media forensics report on the viral video",
+      "origin": "internal_artefact",
+      "origin_note": "Analysis by the council's contracted digital forensics lab, received 23:40.",
+      "collected": "2026-12-11T23:40",
+      "event_time": "2026-12-11T18:55",
+      "event": "Forensics: video is a deepfake, file created at 18:55, before the alert",
+      "text": "File kestrel_director.mp4 (SHA256 9b2e4c7d1a0f8e6b3c5d7a9e1f2b4c6d8e0a1b3c5d7e9f1a2b4c6d8e0f1a3b5c7). Lip movement drifts from audio by 120-180 ms. Voice matches a cloned-voice model at 0.94. Container metadata: created 2026-12-11 18:55, 45 minutes before the alert it claims to react to. Background frames reused from a council briefing published 2 Nov 2026.",
+      "claims": {
+        "video_authentic": "no",
+        "video_created": "18:55"
+      },
+      "ach": {
+        "H1": "C",
+        "H2": "I",
+        "H3": "I"
+      }
+    },
+    {
+      "id": "S7",
+      "title": "Threat bulletin on influence cluster GREY HERON",
+      "origin": "threat_intel_vendor",
+      "origin_note": "Paid threat-intelligence feed, generally accurate, sometimes late.",
+      "collected": "2026-12-11T22:05",
+      "event_time": "2026-11-20T00:00",
+      "event": "Bulletin: GREY HERON pairs hijacked alert systems with deepfake officials",
+      "text": "GREY HERON (assessed state-aligned influence cluster) seeks to erode trust in civil emergency systems. TTPs: credential stuffing against public-sector SaaS (T1110.004), valid accounts (T1078), deepfake officials and sock-puppet amplification. Known infrastructure: 198.51.100.0/24. Campaigns usually run in two waves 48-72 hours apart.",
+      "claims": {
+        "actor_infrastructure": "198.51.100.0/24"
+      },
+      "ach": {
+        "H1": "C",
+        "H2": "N",
+        "H3": "N"
+      }
+    },
+    {
+      "id": "S8",
+      "title": "Encoded note left in the alerts_ops drafts folder",
+      "origin": "internal_artefact",
+      "origin_note": "Found by the council resilience team in the AlertCast drafts folder of the hijacked account.",
+      "collected": "2026-12-12T00:20",
+      "event_time": "2026-12-11T19:42",
+      "event": "Encoded note saved by the hijacked account during the session",
+      "text": "draft_0042 (saved 19:42 by alerts_ops):\nV0FWRSBUV08uIFNUQURJVU0uIFNBVFVSREFZIDE4MDAuIFNBTUUgVk9JQ0Uu",
+      "claims": {
+        "follow_on_target": "stadium saturday 1800"
+      },
+      "ach": {
+        "H1": "C",
+        "H2": "I",
+        "H3": "I"
+      }
+    }
+  ],
+  "late_sources": [
+    {
+      "id": "S9",
+      "title": "AlertCast vendor security statement",
+      "origin": "vendor_statement",
+      "origin_note": "Written statement from the alert-platform vendor's security team to the council.",
+      "collected": "2026-12-12T09:15",
+      "event_time": "2026-12-11T19:31",
+      "event": "Vendor: alerts_ops login came from 198.51.100.23, password from an old breach; no test scheduled",
+      "text": "AlertCast has reviewed authentication logs. The alerts_ops login at 19:31 came from 198.51.100.23, which is not a council or AlertCast address. The password matches one exposed in a 2025 third-party breach. No test broadcast was scheduled for Kestrelford on 11 Dec. MFA has now been enforced on all legacy accounts.",
+      "claims": {
+        "alert_account": "alerts_ops",
+        "alert_source_ip": "198.51.100.23",
+        "test_scheduled": "no"
+      },
+      "ach": {
+        "H1": "C",
+        "H2": "I",
+        "H3": "I"
+      }
+    }
+  ],
+  "cached_direction": {
+    "pirs": [
+      {
+        "id": "PIR1",
+        "question": "How was the alert sent, and from where?",
+        "indicators": [
+          "Account used",
+          "Login source",
+          "MFA status"
+        ],
+        "collection": [
+          "AlertCast audit log",
+          "Vendor authentication logs"
+        ],
+        "claim_keys": [
+          "alert_account",
+          "alert_source_ip"
+        ]
+      },
+      {
+        "id": "PIR2",
+        "question": "Was it a mistake or deliberate?",
+        "indicators": [
+          "Test flag",
+          "Scheduled tests",
+          "Change records"
+        ],
+        "collection": [
+          "Council change records",
+          "Vendor"
+        ],
+        "claim_keys": [
+          "alert_test_flag",
+          "test_scheduled"
+        ]
+      },
+      {
+        "id": "PIR3",
+        "question": "Was there a real chemical hazard or casualties?",
+        "indicators": [
+          "Air monitoring",
+          "Hospital admissions"
+        ],
+        "collection": [
+          "Fire & Rescue",
+          "Hospitals"
+        ],
+        "claim_keys": [
+          "chemical_leak",
+          "casualties"
+        ]
+      },
+      {
+        "id": "PIR4",
+        "question": "Is the viral video genuine, and who matches the tradecraft?",
+        "indicators": [
+          "Deepfake artefacts",
+          "File metadata",
+          "Overlapping infrastructure"
+        ],
+        "collection": [
+          "Media forensics",
+          "CTI feeds"
+        ],
+        "claim_keys": [
+          "video_authentic",
+          "video_created",
+          "actor_infrastructure"
+        ]
+      },
+      {
+        "id": "PIR5",
+        "question": "Is a second wave likely in the next 72 hours?",
+        "indicators": [
+          "Planning messages",
+          "New sock-puppet accounts"
+        ],
+        "collection": [
+          "Channel monitoring",
+          "Platform trust & safety"
+        ],
+        "claim_keys": [
+          "follow_on_target"
+        ]
+      }
+    ]
+  }
+}

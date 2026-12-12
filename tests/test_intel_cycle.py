@@ -93,3 +93,29 @@ def test_deception_cost_rises_with_late_report():
     after = ic.stress_test(SC["hypotheses"], srcs, ic.grade_sources(srcs))
     assert before["deception_cost"]["k"] == 4 and after["deception_cost"]["k"] == 5
     assert after["per_source"][0]["id"] == "S9"   # most load-bearing after it arrives
+
+
+def test_second_case_lantern_runs_end_to_end():
+    cases = ic.list_scenarios()
+    assert list(cases)[0].startswith("Operation GANTRY") and len(cases) >= 2
+    sc = ic.load_scenario(cases["Operation LANTERN (synthetic)"])
+    _, processed, before, flags, _ = ic.run_all(sc, sc["sources"])
+    _, _, after, _, _ = ic.run_all(sc, sc["sources"] + sc["late_sources"])
+    assert before.leading == after.leading == "H1"
+    assert after.probabilities["H1"] > before.probabilities["H1"] + 0.1
+    assert any("WAVE TWO" in d["decoded"] for p in processed.values() for d in p["decoded"])
+    g = ic.grade_sources(sc["sources"])
+    assert ic.verify_source("S3", sc["sources"], g)["verdict"] == "LIKELY FALSE OR MISLEADING"
+    assert "Kestrelford" in ic.build_report(sc, sc["sources"], g, before, sc["cached_direction"]["pirs"], flags, processed) \
+        or "alert" in ic.build_report(sc, sc["sources"], g, before, sc["cached_direction"]["pirs"], flags, processed)
+
+
+def test_page_switch_case_resets_analysis():
+    at = AppTest.from_file(str(ROOT / "side_challenges" / "app.py"), default_timeout=60).run()
+    at.sidebar.selectbox[0].set_value("Operation LANTERN (synthetic)").run()
+    assert not at.exception, at.exception
+    assert any("alerts_ops" in s["text"] for s in at.session_state.sources)
+    at.sidebar.radio[0].set_value("VIII · New intelligence").run()
+    next(b for b in at.button if "Ingest late report" in b.label).click().run()
+    assert not at.exception, at.exception
+    assert len(at.session_state.sources) == 9

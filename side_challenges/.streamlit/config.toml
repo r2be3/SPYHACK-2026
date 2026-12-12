@@ -1,6 +1,6 @@
 # side_challenges/.streamlit/config.toml — read when the app is started from this folder:
 #   cd side_challenges && python -m streamlit run app.py
-# Look: a Cold War case file. Manila paper, typewriter ink, rubber stamps.
+# Look: liquid-glass intelligence console (dark, frosted panels).
 [server]
 headless = true
 enableCORS = false
@@ -13,22 +13,22 @@ toolbarMode = "minimal"
 gatherUsageStats = false
 
 [theme]
-base = "light"
-primaryColor = "#A4161A"
-backgroundColor = "#EDE3CC"
-secondaryBackgroundColor = "#E2D3AE"
-textColor = "#221C14"
-linkColor = "#A4161A"
-borderColor = "#B9A57A"
-baseRadius = "2px"
-font = "Courier Prime:https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap, monospace"
-headingFont = "Special Elite:https://fonts.googleapis.com/css2?family=Special+Elite&display=swap, monospace"
-codeFont = "Courier Prime:https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap, monospace"
-codeBackgroundColor = "#F6F0E1"
-dataframeHeaderBackgroundColor = "#D9C79C"
-chartCategoricalColors = ["#A4161A", "#1D3557", "#5B6B2F", "#C68B17", "#6B4E9B", "#6B6156"]
+base = "dark"
+primaryColor = "#5AC8FA"
+backgroundColor = "#050A16"
+secondaryBackgroundColor = "#0F1A30"
+textColor = "#E6EDF7"
+linkColor = "#9BE3FF"
+borderColor = "#24324D"
+baseRadius = "12px"
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap, sans-serif"
+headingFont = "Sora:https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&display=swap, sans-serif"
+codeFont = "JetBrains Mono:https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap, monospace"
+codeBackgroundColor = "#081224"
+dataframeHeaderBackgroundColor = "#13213B"
+chartCategoricalColors = ["#5AC8FA", "#A78BFA", "#3DDC97", "#FFB547", "#FF5A6E", "#8A94A6"]
 
 [theme.sidebar]
-backgroundColor = "#2B2A26"
-secondaryBackgroundColor = "#3A3833"
-textColor = "#EDE3CC"
+backgroundColor = "#070D1C"
+secondaryBackgroundColor = "#111C33"
+textColor = "#E6EDF7"
