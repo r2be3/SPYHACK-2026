@@ -70,7 +70,8 @@ def add_source(src: dict, label: str):
 
 def ingest_pasted(txt: str, note: str) -> str:
     """Analyse a pasted source with the AI (or offline rules) and add it to the case."""
-    new_id = f"S{len(S.sources) + 1}"
+    n = sum(s["id"].startswith("P") for s in S.sources) + 1
+    new_id = f"P{n}"   # P = pasted; never clashes with scenario ids such as the late report S9
     out = llm.analyse_source(txt, note, HYP, SC["claim_keys"])
     if out:
         src = {"id": new_id, "title": out["title"], "origin": out["origin"], "origin_note": note,

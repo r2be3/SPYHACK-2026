@@ -67,4 +67,6 @@ def test_page_verify_tab_offline_paste():
     at.text_area(key="vtxt").input("URGENT!! insiders say Terminal 5 is next, SHARE before it is deleted").run()
     next(b for b in at.button if b.label == "Verify").click().run()
     assert not at.exception, at.exception
-    assert at.session_state.verify_pick == "S9"
+    assert at.session_state.verify_pick == "P1"
+    # the late report button must still be available after a paste
+    assert any("Ingest late report S9" in b.label for b in at.button)
