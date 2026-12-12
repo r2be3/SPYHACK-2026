@@ -25,7 +25,11 @@ import style as ui  # noqa: E402
 st.set_page_config(page_title="Team Chaos · Intel Cycle Desk", page_icon="🛰️", layout="wide")
 ui.inject()
 
-SC = ic.load_scenario()
+CASES = ic.list_scenarios()
+CASE_NAMES = list(CASES)
+if st.session_state.get("case") not in CASES:
+    st.session_state.case = CASE_NAMES[0]
+SC = ic.load_scenario(CASES[st.session_state.case])
 HYP = SC["hypotheses"]
 
 
@@ -50,8 +54,10 @@ def log(msg: str):
     st.session_state.audit.append(f"{_now()} {msg}")
 
 
-if "sources" not in st.session_state:
+if "sources" not in st.session_state or st.session_state.get("loaded_case") != st.session_state.case:
     reset()
+    st.session_state.loaded_case = st.session_state.case
+    st.session_state.pop("verify_pick", None)
 
 S = st.session_state
 grades, processed, A, flags, pirs = ic.run_all(SC, S.sources, S.overrides, S.pirs)
@@ -114,7 +120,11 @@ def goto(i: int):
 
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
-    st.markdown("### 🗂️ Case file index")
+    st.markdown("### 🗂️ Active case")
+    st.selectbox("Case", CASE_NAMES, key="case", label_visibility="collapsed",
+                 help="Switch between synthetic case files. Switching resets the analysis.")
+    st.caption(SC["summary"])
+    st.markdown("### Chapters")
     st.radio("Chapter", LABELS, key="page_label", label_visibility="collapsed")
     PAGE = LABELS.index(st.session_state.page_label)
     st.divider()
@@ -128,9 +138,9 @@ with st.sidebar:
 
 # ---------------------------------------------------------------- header
 if PAGE == 0:
-    ui.hero(f"AI: {llm.provider()}".upper() if llm.available() else "OFFLINE")
+    ui.hero(f"AI: {llm.provider()}".upper() if llm.available() else "OFFLINE", SC)
 else:
-    ui.slim_header()
+    ui.slim_header(SC)
 status_rows = ic.pir_status(pirs, S.sources)
 gaps_open = sum(r["status"] != "Answered" for r in status_rows)
 n_decoded = sum(len(p["decoded"]) for p in processed.values())
@@ -153,8 +163,8 @@ ui.kpis([
     ("Sources flagged false", str(fakes), f"of {len(S.sources)} checked", ui.RED if fakes else ui.GREEN),
     ("Deception cost", cost_txt, "to flip our call", ui.GREEN if not cost or cost["k"] >= 3 else ui.RED),
 ])
-ui.bluf(f"It is <b>{A.phia}</b> ({A.probabilities[A.leading]:.0%}) that the outage was caused by "
-        f"<b>{HYP[A.leading]}</b>.")
+ui.bluf(f"It is <b>{A.phia}</b> ({ui.count(round(A.probabilities[A.leading] * 100), '%')}) that "
+        f"{SC.get('bluf_lead', 'the incident was caused by')} <b>{HYP[A.leading]}</b>.")
 
 num, title, stage, lede = CHAPTERS[PAGE]
 ui.chapter(num, title, stage, lede)
@@ -231,7 +241,7 @@ if PAGE == 2:
                "test each source: who said it, who confirms it, who contradicts it, and how it spread.")
     with st.expander("Check a new post or message"):
         vtxt = st.text_area("Paste the post", height=100, key="vtxt",
-                            placeholder="e.g. URGENT: port workers say a second terminal will be hit tonight, share now!")
+                            placeholder=SC.get("verify_placeholder", "Paste a post"))
         vnote = st.text_input("Where was it seen?", key="vnote", placeholder="e.g. new X account, 3 followers")
         if st.button("Verify", key="vbtn") and vtxt.strip():
             with st.spinner("Checking..."):
@@ -245,7 +255,7 @@ if PAGE == 2:
     v = ic.verify_source(pick, S.sources, grades)
     word, colour = {"LIKELY FALSE OR MISLEADING": ("FALSE", ui.RED), "LIKELY RELIABLE": ("VERIFIED", ui.OLIVE)}.get(
         v["verdict"], ("UNVERIFIED", ui.OCHRE))
-    ui.verdict(word, colour, f"<b>{v['verdict']}</b><br>It is <b>{v['phia']}</b> ({v['p_false']:.0%}) that this "
+    ui.verdict(word, colour, f"<b>{v['verdict']}</b><br>It is <b>{v['phia']}</b> ({ui.count(round(v['p_false'] * 100), '%')}) that this "
                f"source is false or misleading. Admiralty grade <b>{v['grade']}</b>.")
     src = next(s for s in S.sources if s["id"] == pick)
     st.code(src["text"], language=None, wrap_lines=True)
@@ -285,7 +295,7 @@ if PAGE == 3:
     fig.update_traces(marker_size=14)
     fig.update_layout(height=320, margin=dict(l=10, r=10, t=10, b=10))
     st.plotly_chart(ui.style_fig(fig), width="stretch")
-    st.caption("The rumour (S3 to S5) places the outage at 23:30; the A-graded controller log says 02:10.")
+    st.caption(SC.get("timeline_note", ""))
 
     st.markdown("#### Link analysis: shared pivots between sources")
     lk = ic.links(S.sources, processed)
@@ -302,11 +312,12 @@ if PAGE == 3:
         srcs = {s["id"] for s in S.sources}
         nodes = list(G.nodes())
         net = go.Figure([
-            go.Scatter(x=ex, y=ey, mode="lines", line=dict(width=1.5, color="#A4161A"), hoverinfo="skip"),
+            go.Scatter(x=ex, y=ey, mode="lines", line=dict(width=1.2, color="rgba(90,200,250,.45)"), hoverinfo="skip"),
             go.Scatter(x=[pos[n][0] for n in nodes], y=[pos[n][1] for n in nodes], mode="markers+text",
                        text=nodes, textposition="top center",
                        marker=dict(size=[18 if n in srcs else 10 for n in nodes],
-                                   color=["#C68B17" if n in srcs else "#1D3557" for n in nodes])),
+                                   color=[ui.AMBER if n in srcs else ui.CYAN for n in nodes],
+                                   line=dict(width=2, color="rgba(255,255,255,.35)"))),
         ])
         net.update_layout(showlegend=False, height=420, margin=dict(l=10, r=10, t=10, b=10),
                           xaxis=dict(visible=False), yaxis=dict(visible=False))
@@ -324,8 +335,8 @@ if PAGE == 4:
         row["Diagnostic"] = "yes" if s["id"] in A.diagnostic else "no"
         mat.append(row)
     df = pd.DataFrame(mat)
-    colour = {"C": "background-color: #5B6B2F; color: #FBF7EC", "I": "background-color: #A4161A; color: #FBF7EC",
-              "N": "color: #999"}
+    colour = {"C": f"background-color: {ui.GREEN}33; color: {ui.GREEN}; font-weight: 700",
+              "I": f"background-color: {ui.RED}33; color: {ui.RED}; font-weight: 700", "N": "color: #6B7A90"}
     st.dataframe(df.style.map(lambda v: colour.get(v, ""), subset=list(HYP)), hide_index=True, width="stretch")
     st.caption("C = consistent, I = inconsistent, N = neutral. Following Heuer, the strongest hypothesis is the one "
                "with the least weighted INCONSISTENT evidence. Weight = Admiralty reliability x credibility, so a "
@@ -392,7 +403,7 @@ if PAGE == 6:
         log("Report wording polished by AI." if S.polished else "Polish failed; kept generated report.")
     b2.caption("Judgements, probabilities and grades come from the analysis engine. The AI only edits wording.")
     final = S.polished or report
-    st.download_button("Download report (.md)", final, file_name="gantry_assessment_SYNTHETIC.md")
+    st.download_button("Download report (.md)", final, file_name=f"{SC.get('codename', 'case').lower()}_assessment_SYNTHETIC.md")
     with st.container(border=True):
         st.markdown(final)
 
@@ -406,7 +417,7 @@ if PAGE == 7:
 
     with st.expander("Paste your own new source"):
         txt = st.text_area("Source text", height=120)
-        note = st.text_input("Where did it come from?", placeholder="e.g. statement from port HR department")
+        note = st.text_input("Where did it come from?", placeholder=SC.get("paste_placeholder", ""))
         if st.button("Analyse and add") and txt.strip():
             with st.spinner("Grading, extracting claims and rating it against each hypothesis..."):
                 ingest_pasted(txt, note)
@@ -416,7 +427,7 @@ if PAGE == 7:
     long = hist.melt(id_vars="step", var_name="Hypothesis", value_name="Probability")
     fig = px.line(long, x="step", y="Probability", color="Hypothesis", markers=True, range_y=[0, 1])
     for y, lab in [(0.25, "unlikely"), (0.55, "likely"), (0.80, "highly likely")]:
-        fig.add_hline(y=y, line_dash="dot", line_color="#888", annotation_text=lab, annotation_position="top left")
+        fig.add_hline(y=y, line_dash="dot", line_color="#5B6B80", annotation_text=lab, annotation_position="top left")
     fig.update_layout(height=320, margin=dict(l=10, r=10, t=10, b=10), xaxis_title=None)
     st.plotly_chart(ui.style_fig(fig), width="stretch")
 
@@ -436,7 +447,6 @@ st.write("")
 prev_col, mid, next_col = st.columns([1, 2, 1])
 if PAGE > 0:
     prev_col.button(f"← {LABELS[PAGE - 1]}", on_click=goto, args=(PAGE - 1,), width="stretch")
-mid.markdown(f"<div style='text-align:center;font-family:Caveat,cursive;font-size:22px;color:#6B6156'>"
-             f"page {PAGE + 1} of {len(LABELS)}</div>", unsafe_allow_html=True)
+mid.markdown(f"<div class='pager'>{PAGE + 1:02d} / {len(LABELS):02d}</div>", unsafe_allow_html=True)
 if PAGE < len(LABELS) - 1:
     next_col.button(f"{LABELS[PAGE + 1]} →", on_click=goto, args=(PAGE + 1,), type="primary", width="stretch")
