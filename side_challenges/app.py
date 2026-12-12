@@ -92,9 +92,33 @@ def ingest_pasted(txt: str, note: str) -> str:
     return new_id
 
 
+# ---------------------------------------------------------------- chapters (the case file's sections)
+CHAPTERS = [
+    ("I", "The question", "Direction", "What does the decision-maker need to know?"),
+    ("II", "The evidence", "Collection", "Every source graded before we trust it."),
+    ("III", "Rumour check", "No Time to Lie", "Is this real? Verify a claim before anyone acts on it."),
+    ("IV", "Decoding the file", "Processing", "Raw text turned into names, indicators, a timeline and links."),
+    ("V", "Weighing it up", "Analysis", "Competing explanations tested against every piece of evidence."),
+    ("VI", "Are we being played?", "Deception test", "How much deception would it take to change our mind?"),
+    ("VII", "The report", "Dissemination", "A bottom-line-up-front assessment for the decision-maker."),
+    ("VIII", "New intelligence", "Feedback", "New evidence arrives and the assessment evolves."),
+]
+LABELS = [f"{n} · {title}" for n, title, _, _ in CHAPTERS]
+if "page_label" not in st.session_state:
+    st.session_state.page_label = LABELS[0]
+
+
+def goto(i: int):
+    st.session_state.page_label = LABELS[max(0, min(len(LABELS) - 1, i))]
+
+
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
-    st.markdown("### 🛰️ Control")
+    st.markdown("### 🗂️ Case file index")
+    st.radio("Chapter", LABELS, key="page_label", label_visibility="collapsed")
+    PAGE = LABELS.index(st.session_state.page_label)
+    st.divider()
+    st.markdown("### Case controls")
     st.write("AI:", f"🟢 {llm.provider()} online" if llm.available() else "⚪ offline (cached results)")
     st.caption("Every AI output is checked by the analyst and every override is logged.")
     if st.button("Reset scenario"):
@@ -103,7 +127,10 @@ with st.sidebar:
     st.caption("SYNTHETIC scenario. All names, IPs and accounts are invented.")
 
 # ---------------------------------------------------------------- header
-ui.hero(f"AI · {llm.provider()}" if llm.available() else "AI · OFFLINE MODE")
+if PAGE == 0:
+    ui.hero(f"AI: {llm.provider()}".upper() if llm.available() else "OFFLINE")
+else:
+    ui.slim_header()
 status_rows = ic.pir_status(pirs, S.sources)
 gaps_open = sum(r["status"] != "Answered" for r in status_rows)
 n_decoded = sum(len(p["decoded"]) for p in processed.values())
@@ -118,7 +145,7 @@ ui.ribbon([
     ("Dissemination", "BLUF ready"),
     ("Feedback", f"{len(S.changelog)} updates"),
 ])
-lead_colour = {"almost certain": ui.GREEN, "highly likely": ui.GREEN, "likely": ui.AMBER}.get(A.phia, ui.CYAN)
+lead_colour = {"almost certain": ui.OLIVE, "highly likely": ui.OLIVE, "likely": ui.OCHRE}.get(A.phia, ui.INK)
 fakes = sum(ic.verify_source(s["id"], S.sources, grades)["verdict"].startswith("LIKELY FALSE") for s in S.sources)
 ui.kpis([
     ("Leading hypothesis", A.leading, A.phia.upper(), lead_colour),
@@ -129,12 +156,11 @@ ui.kpis([
 ui.bluf(f"It is <b>{A.phia}</b> ({A.probabilities[A.leading]:.0%}) that the outage was caused by "
         f"<b>{HYP[A.leading]}</b>.")
 
-tabs = st.tabs(["🧭 Direction", "📡 Collection", "🔎 Real or fake?", "⚙️ Processing", "🧠 Analysis",
-                "🎭 Deception test", "📣 Dissemination", "🔁 Feedback"])
+num, title, stage, lede = CHAPTERS[PAGE]
+ui.chapter(num, title, stage, lede)
 
 # ---------------------------------------------------------------- 1 direction
-with tabs[0]:
-    st.subheader("Direction: what does the customer need to know?")
+if PAGE == 0:
     q = st.text_area("Intelligence requirement", SC["requirement"], height=80)
     col_a, col_b = st.columns([1, 3])
     if col_a.button("Break into PIRs", type="primary"):
@@ -162,8 +188,7 @@ with tabs[0]:
     st.table(pd.DataFrame({"Hypothesis": list(HYP), "Description": list(HYP.values())}))
 
 # ---------------------------------------------------------------- 2 collection
-with tabs[1]:
-    st.subheader("Collection: grade every source (Admiralty Code)")
+if PAGE == 1:
     rows = [{"ID": s["id"], "Source": s["title"], "Origin": s.get("origin", ""),
              "Grade": grades[s["id"]].code + (" ✎" if grades[s["id"]].overridden else ""),
              "Reliability": ic.RELIABILITY[grades[s["id"]].reliability],
@@ -201,8 +226,7 @@ with tabs[1]:
             st.code(s["text"], language=None)
 
 # ---------------------------------------------------------------- real or fake (No Time to Lie)
-with tabs[2]:
-    st.subheader("🔎 Real or fake? Verify a claim before anyone acts on it")
+if PAGE == 2:
     st.caption("Side challenge *No Time to Lie*. The same evidence base that feeds the assessment is used to "
                "test each source: who said it, who confirms it, who contradicts it, and how it spread.")
     with st.expander("Check a new post or message"):
@@ -219,9 +243,10 @@ with tabs[2]:
     pick_label = st.selectbox("Source to verify", labels, index=ids.index(default) if default in ids else 0)
     pick = pick_label.split(" · ")[0]
     v = ic.verify_source(pick, S.sources, grades)
-    box = {"LIKELY FALSE OR MISLEADING": st.error, "LIKELY RELIABLE": st.success}.get(v["verdict"], st.warning)
-    box(f"### {v['verdict']}\nIt is **{v['phia']}** ({v['p_false']:.0%}) that this source is false or misleading. "
-        f"Admiralty grade **{v['grade']}**.")
+    word, colour = {"LIKELY FALSE OR MISLEADING": ("FALSE", ui.RED), "LIKELY RELIABLE": ("VERIFIED", ui.OLIVE)}.get(
+        v["verdict"], ("UNVERIFIED", ui.OCHRE))
+    ui.verdict(word, colour, f"<b>{v['verdict']}</b><br>It is <b>{v['phia']}</b> ({v['p_false']:.0%}) that this "
+               f"source is false or misleading. Admiralty grade <b>{v['grade']}</b>.")
     src = next(s for s in S.sources if s["id"] == pick)
     st.code(src["text"], language=None, wrap_lines=True)
     icon = {"red": "🔴", "amber": "🟡", "green": "🟢"}
@@ -231,7 +256,7 @@ with tabs[2]:
     corr = ic.public_correction(pick, S.sources, grades)
     if corr:
         st.markdown("#### Suggested public correction (facts from better-graded sources only)")
-        st.info(corr)
+        ui.note(corr.replace("**What we can confirm**", "<b>What we can confirm</b>").replace("\n- ", "<br>• "))
     st.markdown("#### Verification board: every source")
     board = [ic.verify_source(s["id"], S.sources, grades) for s in S.sources]
     st.dataframe(pd.DataFrame([{"ID": b["id"], "Grade": b["grade"], "Verdict": b["verdict"],
@@ -239,8 +264,7 @@ with tabs[2]:
                  hide_index=True, width="stretch")
 
 # ---------------------------------------------------------------- 3 processing
-with tabs[3]:
-    st.subheader("Processing: turn raw text into structured data")
+if PAGE == 3:
     decoded = [(sid, d) for sid, p in processed.items() for d in p["decoded"]]
     for sid, d in decoded:
         st.success(f"🔓 **{sid}: encoded text decoded** ({d['recipe']}): `{d['decoded']}`")
@@ -278,11 +302,11 @@ with tabs[3]:
         srcs = {s["id"] for s in S.sources}
         nodes = list(G.nodes())
         net = go.Figure([
-            go.Scatter(x=ex, y=ey, mode="lines", line=dict(width=1, color="#888"), hoverinfo="skip"),
+            go.Scatter(x=ex, y=ey, mode="lines", line=dict(width=1.5, color="#A4161A"), hoverinfo="skip"),
             go.Scatter(x=[pos[n][0] for n in nodes], y=[pos[n][1] for n in nodes], mode="markers+text",
                        text=nodes, textposition="top center",
                        marker=dict(size=[18 if n in srcs else 10 for n in nodes],
-                                   color=["#f0a020" if n in srcs else "#4a90d9" for n in nodes])),
+                                   color=["#C68B17" if n in srcs else "#1D3557" for n in nodes])),
         ])
         net.update_layout(showlegend=False, height=420, margin=dict(l=10, r=10, t=10, b=10),
                           xaxis=dict(visible=False), yaxis=dict(visible=False))
@@ -291,8 +315,7 @@ with tabs[3]:
                      hide_index=True, width="stretch")
 
 # ---------------------------------------------------------------- 4 analysis
-with tabs[4]:
-    st.subheader("Analysis: Analysis of Competing Hypotheses (ACH)")
+if PAGE == 4:
     mat = []
     for s in S.sources:
         g = grades[s["id"]]
@@ -301,7 +324,7 @@ with tabs[4]:
         row["Diagnostic"] = "yes" if s["id"] in A.diagnostic else "no"
         mat.append(row)
     df = pd.DataFrame(mat)
-    colour = {"C": "background-color: #1e5e3a; color: white", "I": "background-color: #7a1f1f; color: white",
+    colour = {"C": "background-color: #5B6B2F; color: #FBF7EC", "I": "background-color: #A4161A; color: #FBF7EC",
               "N": "color: #999"}
     st.dataframe(df.style.map(lambda v: colour.get(v, ""), subset=list(HYP)), hide_index=True, width="stretch")
     st.caption("C = consistent, I = inconsistent, N = neutral. Following Heuer, the strongest hypothesis is the one "
@@ -323,8 +346,7 @@ with tabs[4]:
                 st.write(f"**{h}:** {r}")
 
 # ---------------------------------------------------------------- deception stress test
-with tabs[5]:
-    st.subheader("🎭 What if we are being played?")
+if PAGE == 5:
     st.caption("Adversaries plant evidence. This test throws sources out as if they were fakes and re-runs the "
                "analysis, to find how much deception it would take to change our conclusion. It is a "
                "'Curveball check', named after the single uncorroborated source behind pre-2003 claims about "
@@ -361,8 +383,7 @@ with tabs[5]:
                ". Ingest the late report in Feedback and watch the deception cost rise.")
 
 # ---------------------------------------------------------------- 5 dissemination
-with tabs[6]:
-    st.subheader("Dissemination: BLUF assessment for the decision-maker")
+if PAGE == 6:
     report = ic.build_report(SC, S.sources, grades, A, S.pirs, flags, processed)
     b1, b2 = st.columns([1, 3])
     if b1.button("Polish wording with AI", disabled=not llm.available()):
@@ -376,8 +397,7 @@ with tabs[6]:
         st.markdown(final)
 
 # ---------------------------------------------------------------- 6 feedback
-with tabs[7]:
-    st.subheader("Feedback: new evidence arrives and the assessment evolves")
+if PAGE == 7:
     ids = {s["id"] for s in S.sources}
     late = [s for s in SC["late_sources"] if s["id"] not in ids]
     if late and st.button(f"📥 Ingest late report {late[0]['id']}: {late[0]['title']}", type="primary"):
@@ -410,3 +430,13 @@ with tabs[7]:
 
     st.markdown("#### Audit log")
     st.code("\n".join(S.audit), language=None)
+
+# ---------------------------------------------------------------- turn the page
+st.write("")
+prev_col, mid, next_col = st.columns([1, 2, 1])
+if PAGE > 0:
+    prev_col.button(f"← {LABELS[PAGE - 1]}", on_click=goto, args=(PAGE - 1,), width="stretch")
+mid.markdown(f"<div style='text-align:center;font-family:Caveat,cursive;font-size:22px;color:#6B6156'>"
+             f"page {PAGE + 1} of {len(LABELS)}</div>", unsafe_allow_html=True)
+if PAGE < len(LABELS) - 1:
+    next_col.button(f"{LABELS[PAGE + 1]} →", on_click=goto, args=(PAGE + 1,), type="primary", width="stretch")

@@ -41,6 +41,7 @@ def test_override_changes_grade():
 def test_page_ingest_late_report():
     at = AppTest.from_file(str(ROOT / "side_challenges" / "app.py"), default_timeout=60).run()
     assert not at.exception, at.exception
+    at.sidebar.radio[0].set_value("VIII · New intelligence").run()
     btn = next(b for b in at.button if "Ingest late report" in b.label)
     btn.click().run()
     assert not at.exception, at.exception
@@ -64,12 +65,26 @@ def test_manipulation_markers():
 
 def test_page_verify_tab_offline_paste():
     at = AppTest.from_file(str(ROOT / "side_challenges" / "app.py"), default_timeout=60).run()
+    at.sidebar.radio[0].set_value("III · Rumour check").run()
     at.text_area(key="vtxt").input("URGENT!! insiders say Terminal 5 is next, SHARE before it is deleted").run()
     next(b for b in at.button if b.label == "Verify").click().run()
     assert not at.exception, at.exception
     assert at.session_state.verify_pick == "P1"
     # the late report button must still be available after a paste
+    at.sidebar.radio[0].set_value("VIII · New intelligence").run()
     assert any("Ingest late report S9" in b.label for b in at.button)
+
+
+def test_every_chapter_renders_and_page_turns():
+    at = AppTest.from_file(str(ROOT / "side_challenges" / "app.py"), default_timeout=60).run()
+    labels = at.sidebar.radio[0].options
+    assert len(labels) == 8
+    for lab in labels:
+        at.sidebar.radio[0].set_value(lab).run()
+        assert not at.exception, (lab, at.exception)
+    at.sidebar.radio[0].set_value(labels[0]).run()
+    next(b for b in at.button if b.label.endswith("→")).click().run()
+    assert at.session_state.page_label == labels[1]
 
 
 def test_deception_cost_rises_with_late_report():
